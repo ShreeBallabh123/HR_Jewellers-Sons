@@ -21,6 +21,7 @@ export const DEFAULT_PURITY_PERCENTAGES = {
   '20K': 83.33,
   '18K': 75.00,
   '14K': 58.33,
+  '9K':  37.50,
 };
 
 // ─── Silver Purity Multipliers relative to 999 Fine Silver ──────────────────
@@ -176,6 +177,8 @@ export function calculateDynamicPrice(product, rates = {}) {
       ratePerGram = rates.goldRate18k / 10;
     } else if ((normalized === '14K' || normalized === '14') && rates.goldRate14k) {
       ratePerGram = rates.goldRate14k / 10;
+    } else if ((normalized === '9K' || normalized === '9') && rates.goldRate9k) {
+      ratePerGram = rates.goldRate9k / 10;
     } else {
       // derive from 24K
       ratePerGram = getGoldRatePerGram(purity, rates.goldRate24k || 78500);
@@ -353,6 +356,7 @@ export function deriveRates(goldRate24k, customPercentages = {}) {
   const p20 = safeParseFloat(customPercentages['20K'] ?? customPercentages['20k'] ?? DEFAULT_PURITY_PERCENTAGES['20K']);
   const p18 = safeParseFloat(customPercentages['18K'] ?? customPercentages['18k'] ?? DEFAULT_PURITY_PERCENTAGES['18K']);
   const p14 = safeParseFloat(customPercentages['14K'] ?? customPercentages['14k'] ?? DEFAULT_PURITY_PERCENTAGES['14K']);
+  const p9  = safeParseFloat(customPercentages['9K']  ?? customPercentages['9k']  ?? DEFAULT_PURITY_PERCENTAGES['9K']);
 
   return {
     goldRate24k: Math.round(base24k),
@@ -360,12 +364,14 @@ export function deriveRates(goldRate24k, customPercentages = {}) {
     goldRate20k: Math.round(base24k * (p20 / 100)),
     goldRate18k: Math.round(base24k * (p18 / 100)),
     goldRate14k: Math.round(base24k * (p14 / 100)),
+    goldRate9k:  Math.round(base24k * (p9 / 100)),
     percentages: {
       '24K': 100,
       '22K': p22,
       '20K': p20,
       '18K': p18,
       '14K': p14,
+      '9K':  p9,
     }
   };
 }

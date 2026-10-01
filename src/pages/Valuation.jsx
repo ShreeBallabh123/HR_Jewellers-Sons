@@ -17,10 +17,14 @@ export default function Valuation({
     goldRate22k = 71958,
     goldRate20k = 65417,
     goldRate18k = 58875,
+    goldRate14k = 45788,
+    goldRate9k = 29438,
     goldRate24kPerGram = 7850,
     goldRate22kPerGram = 7196,
     goldRate20kPerGram = 6542,
     goldRate18kPerGram = 5888,
+    goldRate14kPerGram = 4579,
+    goldRate9kPerGram = 2944,
     silverRate1g = 92,
     silverRate925PerGram = 85.1,
     silverRateNormalPerGram = 82.8,
@@ -47,7 +51,11 @@ export default function Valuation({
           ? (goldRate22kPerGram || goldRate22k / 10)
           : selectedPurity === '20K'
             ? (goldRate20kPerGram || goldRate20k / 10)
-            : (goldRate18kPerGram || goldRate18k / 10))
+            : selectedPurity === '18K'
+              ? (goldRate18kPerGram || goldRate18k / 10)
+              : selectedPurity === '14K'
+                ? (goldRate14kPerGram || goldRate14k / 10)
+                : (goldRate9kPerGram || goldRate9k / 10))
     : (selectedPurity.includes('925') || selectedPurity.includes('92.5')
         ? (silverRate925PerGram || silverRate1g * 0.925)
         : selectedPurity.includes('normal') || selectedPurity.includes('Normal')
@@ -371,7 +379,9 @@ export default function Valuation({
                         { id: "24K", label: "24 Karat Pure", purity: "99.9% Gold (100%)", rate: Math.round(goldRate24kPerGram || goldRate24k / 10) },
                         { id: "22K", label: "22 Karat Standard", purity: "91.6% BIS Hallmark", rate: Math.round(goldRate22kPerGram || goldRate22k / 10) },
                         { id: "20K", label: "20 Karat Traditional", purity: "83.3% Traditional Kundan", rate: Math.round(goldRate20kPerGram || goldRate20k / 10) },
-                        { id: "18K", label: "18 Karat Ornaments", purity: "75.0% Diamond Jewellery", rate: Math.round(goldRate18kPerGram || goldRate18k / 10) }
+                        { id: "18K", label: "18 Karat Ornaments", purity: "75.0% Diamond Jewellery", rate: Math.round(goldRate18kPerGram || goldRate18k / 10) },
+                        { id: "14K", label: "14 Karat Modern", purity: "58.3% Lightweight Wear", rate: Math.round(goldRate14kPerGram || goldRate14k / 10) },
+                        { id: "9K", label: "9 Karat Daily Wear", purity: "37.5% Affordable Gold", rate: Math.round(goldRate9kPerGram || goldRate9k / 10) }
                       ].map((pur) => (
                         <button
                           key={pur.id}

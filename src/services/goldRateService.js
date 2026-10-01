@@ -62,12 +62,14 @@ function getDefaultRates() {
     goldRate20k:  65417,
     goldRate18k:  58875,
     goldRate14k:  45788,
+    goldRate9k:   29438,
     purityPercentages: {
       '24k': 100.00,
       '22k': 91.67,
       '20k': 83.33,
       '18k': 75.00,
       '14k': 58.33,
+      '9k':  37.50,
       'silver925': 92.50,
       'silverNormal': 90.00,
     },
@@ -89,6 +91,7 @@ function buildRatePayload(ratesData, adminEmail, publish, publishedAt = null) {
   const p20 = Number(ratesData.purityPercentages?.['20k'] ?? ratesData.purityPercentages?.['20K'] ?? 83.33);
   const p18 = Number(ratesData.purityPercentages?.['18k'] ?? ratesData.purityPercentages?.['18K'] ?? 75.00);
   const p14 = Number(ratesData.purityPercentages?.['14k'] ?? ratesData.purityPercentages?.['14K'] ?? 58.33);
+  const p9  = Number(ratesData.purityPercentages?.['9k']  ?? ratesData.purityPercentages?.['9K']  ?? 37.50);
   const pSilver925 = Number(ratesData.purityPercentages?.['silver925'] ?? ratesData.purityPercentages?.['925'] ?? 92.50);
   const pSilverNormal = Number(ratesData.purityPercentages?.['silverNormal'] ?? ratesData.purityPercentages?.['normal'] ?? 90.00);
   const baseSilver = Number(ratesData.silverRate) || 92000;
@@ -99,12 +102,14 @@ function buildRatePayload(ratesData, adminEmail, publish, publishedAt = null) {
     goldRate20k:  Number(ratesData.goldRate20k) || Math.round(rate24k * (p20 / 100)),
     goldRate18k:  Number(ratesData.goldRate18k) || Math.round(rate24k * (p18 / 100)),
     goldRate14k:  Number(ratesData.goldRate14k) || Math.round(rate24k * (p14 / 100)),
+    goldRate9k:   Number(ratesData.goldRate9k)  || Math.round(rate24k * (p9 / 100)),
     purityPercentages: {
       '24k': 100.00,
       '22k': p22,
       '20k': p20,
       '18k': p18,
       '14k': p14,
+      '9k':  p9,
       'silver925': pSilver925,
       'silverNormal': pSilverNormal,
     },

@@ -8,6 +8,46 @@ import { useSavings } from '../contexts/SavingsContext';
 import { formatDateSafe } from '../utils/format';
 import Modal from '../components/Modal';
 import BookingForm from '../forms/BookingForm';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
+
+// Product fallback image assets
+import solitariesImg from '../assets/solitaries.png';
+import watchJewelleryImg from '../assets/watch_jewellery.png';
+import mensJewelleryImg from '../assets/mens_jewellery.png';
+import mangalsutrasImg from '../assets/mangalsutras.png';
+import nosePinsImg from '../assets/nose_pins.png';
+import kidsJewelleryImg from '../assets/kids_jewellery.png';
+import goldCoinsImg from '../assets/gold_coins.png';
+import ankletsImg from '../assets/anklets.png';
+import pendantsImg from '../assets/pendants.png';
+import ringsImg from '../assets/rings.png';
+import necklacesImg from '../assets/necklaces.png';
+import sapphireHeritageSet from '../assets/sapphire_heritage_set.png';
+import goldKada from '../assets/gold_kada.png';
+import diamondBracelet from '../assets/diamond_bracelet.png';
+import goldChainsImg from '../assets/gold_chains.png';
+import kadaImg from '../assets/kada.png';
+
+const getProductFallbackImage = (prod) => {
+  const norm = String(prod?.category || prod?.name || '').toLowerCase().replace(/\s+/g, '');
+  if (norm.includes('solitaire')) return solitariesImg;
+  if (norm.includes('watch')) return watchJewelleryImg;
+  if (norm.includes('men')) return mensJewelleryImg;
+  if (norm.includes('mangalsutra')) return mangalsutrasImg;
+  if (norm.includes('nose')) return nosePinsImg;
+  if (norm.includes('kids')) return kidsJewelleryImg;
+  if (norm.includes('coin')) return goldCoinsImg;
+  if (norm.includes('anklet')) return ankletsImg;
+  if (norm.includes('pendant')) return pendantsImg;
+  if (norm.includes('earring')) return sapphireHeritageSet;
+  if (norm.includes('ring')) return ringsImg;
+  if (norm.includes('necklace')) return necklacesImg;
+  if (norm.includes('bangle')) return goldKada;
+  if (norm.includes('bracelet')) return diamondBracelet;
+  if (norm.includes('chain')) return goldChainsImg;
+  if (norm.includes('kada')) return kadaImg;
+  return ringsImg;
+};
 
 
 
@@ -88,6 +128,7 @@ export default function ProductDetail({
     goldRate20k = 65417,
     goldRate18k = 58875,
     goldRate14k = 45788,
+    goldRate9k = 29438,
     silverRate = 92000,
     silverRate1kg = 92000,
     silverRate925 = 85100,
@@ -204,7 +245,7 @@ export default function ProductDetail({
       activeRatePerGram = Math.round(goldRate14k / 10);
     } else if (activePurity.includes('9')) {
       activeRateLabel = "Today's Gold Rate (9K)";
-      activeRatePerGram = Math.round((goldRate24k / 10) * (9 / 24));
+      activeRatePerGram = Math.round((goldRate9k || ((goldRate24k / 10) * 0.375 * 10)) / 10);
     }
   }
 
@@ -528,8 +569,14 @@ export default function ProductDetail({
               ) : (
                 <>
                   <img
-                    src={detailActiveImg || detailProduct.img}
+                    src={getOptimizedImageUrl(detailActiveImg || detailProduct.img, { width: 900 })}
                     alt={detailProduct.name}
+                    onError={(e) => {
+                      const fallback = getProductFallbackImage(detailProduct);
+                      if (e.currentTarget.src !== fallback) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
                     className="w-full h-full object-contain pointer-events-none transition-all duration-300 mix-blend-multiply"
                     style={{
                       transformOrigin: pdpHovered ? pdpZoomStyle.transformOrigin : 'center center',

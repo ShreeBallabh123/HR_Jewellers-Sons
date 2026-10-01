@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { db } from '../../firebase';
 import { productsApi } from '../../api/products.api';
 import { ImageUploadService } from '../../services/ImageUploadService';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { 
   Trash2, 
   Edit3, 
@@ -351,7 +352,7 @@ export default function AdminCategories({
                 {/* Banner Visual */}
                 <div className="aspect-[2/1] w-full bg-zinc-150 dark:bg-zinc-900 relative overflow-hidden border-b border-solid border-zinc-200 dark:border-zinc-850 group">
                   {cat.img ? (
-                    <img src={cat.img} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    <img src={getOptimizedImageUrl(cat.img, { width: 500 })} alt={cat.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center text-[10px] font-mono text-zinc-400 gap-1">
                       <ImageIcon className="w-5 h-5 text-zinc-300" />

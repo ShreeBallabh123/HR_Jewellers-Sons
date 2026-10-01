@@ -3,6 +3,7 @@ import ProductForm from '../../forms/ProductForm';
 import { db } from '../../firebase';
 import { productsApi } from '../../api/products.api';
 import { ImageUploadService } from '../../services/ImageUploadService';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer';
 import { doc, deleteDoc } from 'firebase/firestore';
 
 export default function AdminProducts({
@@ -448,9 +449,10 @@ export default function AdminProducts({
                     />
                   </div>
                   <img
-                    src={prod.img}
+                    src={getOptimizedImageUrl(prod.img, { width: 300 })}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    alt=""
+                    alt={prod.name || ''}
+                    loading="lazy"
                   />
                   <div className="absolute bottom-2 left-2">
                     <span className="inline-block px-2 py-0.5 rounded-md bg-zinc-950/80 backdrop-blur-xs border border-solid border-zinc-800 text-[7.5px] font-black tracking-wider uppercase text-[#E6C687]">

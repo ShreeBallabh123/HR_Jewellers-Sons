@@ -16,6 +16,16 @@ export const RateService = {
     return Math.round(rate24k * (pct / 100));
   },
 
+  // Convert 24k gold rate to 14k rate (Formula: 24K * X%)
+  convert24kTo14k(rate24k, pct = 58.33) {
+    return Math.round(rate24k * (pct / 100));
+  },
+
+  // Convert 24k gold rate to 9k rate (Formula: 24K * X%)
+  convert24kTo9k(rate24k, pct = 37.50) {
+    return Math.round(rate24k * (pct / 100));
+  },
+
   // Convert 1kg silver rate to 1g silver rate (1 kg = 1000g)
   convertKgToGramSilver(rateSilver1kg, purity = '999') {
     return calculateSilverRatePerGram(rateSilver1kg, purity);
@@ -39,6 +49,7 @@ export const RateService = {
       goldRate20k:      customRates.goldRate20k || Math.round(rate24k * (20 / 24)),
       goldRate18k:      customRates.goldRate18k || Math.round(rate24k * (18 / 24)),
       goldRate14k:      customRates.goldRate14k || Math.round(rate24k * (14 / 24)),
+      goldRate9k:       customRates.goldRate9k  || Math.round(rate24k * (9 / 24)),
       silverRate:       rateSilver1kg,
       silverRate1kg:    rateSilver1kg,
       silverRate925:    customRates.silverRate925 || Math.round(rateSilver1kg * 0.925),

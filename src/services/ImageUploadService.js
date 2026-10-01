@@ -1,7 +1,8 @@
 import { uploadApi } from '../api/upload.api';
+import { compressImage } from '../utils/imageCompressor';
 
 export const ImageUploadService = {
-  // Upload media (Image or Video) via Cloudinary API with fallback to Firebase storage
+  // Upload media (Image or Video) with automatic client-side compression
   async uploadImage(file, timeoutMs = 90000) {
     const cloudinaryCloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
     const cloudinaryPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -9,10 +10,25 @@ export const ImageUploadService = {
     const isVideo = file.type?.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi|m4v)$/i.test(file.name || '');
     const resourceType = isVideo ? 'video' : 'image';
 
+    // Compress image before uploading (reduces 5MB-10MB photos to ~80KB-120KB)
+    let uploadPayload = file;
+    if (!isVideo) {
+      try {
+        uploadPayload = await compressImage(file, {
+          maxWidth: 1280,
+          maxHeight: 1280,
+          quality: 0.82,
+          outputType: 'image/webp'
+        });
+      } catch (compErr) {
+        console.warn('Pre-upload image compression skipped:', compErr);
+      }
+    }
+
     if (cloudinaryCloudName && cloudinaryPreset) {
       try {
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', uploadPayload);
         formData.append('upload_preset', cloudinaryPreset);
 
         const controller = new AbortController();

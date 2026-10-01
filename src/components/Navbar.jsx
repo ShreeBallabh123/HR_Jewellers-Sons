@@ -22,6 +22,7 @@ import { useCart } from '../hooks/useCart';
 import { useWishlist } from '../hooks/useWishlist';
 import { useRates } from '../hooks/useRates';
 import { useProducts } from '../hooks/useProducts';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 import hrLogo from '../assets/logo_new.png';
 import hrLogoMark from '../assets/logo_new.png';
@@ -158,7 +159,7 @@ export default function Navbar({
                     }}
                     className="w-full flex items-center gap-3 p-2 hover:bg-[#FAF9F7] rounded-xl transition-colors text-left cursor-pointer focus:outline-none border-none bg-transparent"
                   >
-                    <img src={prod.img} alt={prod.name} className="w-10 h-10 object-contain rounded-lg border border-solid border-[#ECECEC] bg-[#FAF9F7]" />
+                    <img src={getOptimizedImageUrl(prod.img, { width: 100 })} alt={prod.name} className="w-10 h-10 object-contain rounded-lg border border-solid border-[#ECECEC] bg-[#FAF9F7]" />
                     <div>
                       <div className="text-[12px] font-bold text-[#1A1A1A] line-clamp-1">{prod.name}</div>
                       <div className="text-[10px] text-[#C8A646] font-bold font-sans">₹{formatPrice(calculatePrice(prod).total)}</div>
@@ -690,7 +691,7 @@ export default function Navbar({
                   }}
                   className="w-full flex items-center gap-3 p-1.5 hover:bg-[#FAF9F7] rounded-lg transition-colors text-left border-none bg-transparent"
                 >
-                  <img src={prod.img} alt={prod.name} className="w-8 h-8 object-contain rounded-md border border-solid border-[#ECECEC] bg-[#FAF9F7]" />
+                  <img src={getOptimizedImageUrl(prod.img, { width: 100 })} alt={prod.name} className="w-8 h-8 object-contain rounded-md border border-solid border-[#ECECEC] bg-[#FAF9F7]" />
                   <div>
                     <div className="text-[11px] font-bold text-[#1A1A1A] line-clamp-1">{prod.name}</div>
                     <div className="text-[9px] text-[#C8A646] font-bold font-sans">₹{formatPrice(calculatePrice(prod).total)}</div>

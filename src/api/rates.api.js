@@ -45,12 +45,14 @@ function getDefaults() {
     goldRate20k:  65417,
     goldRate18k:  58875,
     goldRate14k:  45788,
+    goldRate9k:   29438,
     purityPercentages: {
       '24k': 100.00,
       '22k': 91.67,
       '20k': 83.33,
       '18k': 75.00,
       '14k': 58.33,
+      '9k':  37.50,
     },
     silverRate:   92000,
     silverRate1kg: 92000,   // legacy compat alias

@@ -192,6 +192,7 @@ export default function ProductForm({
     goldRate20k = 65417, 
     goldRate18k = 58875, 
     goldRate14k = 45788, 
+    goldRate9k = 29438,
     silverRate = 92000,
     silverRate1kg = 92000,
     silverRate925 = 85100,
@@ -240,13 +241,14 @@ export default function ProductForm({
       goldRate20k,
       goldRate18k,
       goldRate14k,
+      goldRate9k,
       silverRate,
       silverRate1kg,
       silverRate925,
       silverRateNormal,
       platinumRate
     });
-  }, [targetProductObj, isDynamicMode, goldRate24k, goldRate22k, goldRate20k, goldRate18k, goldRate14k, silverRate, silverRate1kg, silverRate925, silverRateNormal, platinumRate]);
+  }, [targetProductObj, isDynamicMode, goldRate24k, goldRate22k, goldRate20k, goldRate18k, goldRate14k, goldRate9k, silverRate, silverRate1kg, silverRate925, silverRateNormal, platinumRate]);
 
   // Certificate multi-select state helper
   const rawCertificates = getVal('certificates', []);
@@ -417,6 +419,9 @@ export default function ProductForm({
               field="jewelryType"
             >
               <option value="">Select Jewellery Type</option>
+              <option value="Kundan jewellery">Kundan jewellery</option>
+              <option value="Kundan polki jewellery">Kundan polki jewellery</option>
+              <option value="Light weight jewellery">Light weight jewellery</option>
               <option value="CZ Gold Jewelry">CZ Gold Jewelry</option>
               <option value="Diamond Gold Jewelry">Diamond Gold Jewelry</option>
               <option value="Plain Gold Jewelry">Plain Gold Jewelry</option>
@@ -448,6 +453,7 @@ export default function ProductForm({
               <option value="Women">Women</option>
               <option value="Men">Men</option>
               <option value="Kids">Kids</option>
+              <option value="Others">Others</option>
             </FloatingSelect>
             <FloatingSelect
               id="prod-occasion-form"

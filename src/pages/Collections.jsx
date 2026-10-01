@@ -23,10 +23,50 @@ import { useWishlist } from '../hooks/useWishlist';
 import { useRates } from '../hooks/useRates';
 import Modal from '../components/Modal';
 import BookingForm from '../forms/BookingForm';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 // Asset Imports
 import banner1 from '../assets/banner_1.png';
 import banner2 from '../assets/banner_2.webp';
+
+// Product fallback image assets
+import solitariesImg from '../assets/solitaries.png';
+import watchJewelleryImg from '../assets/watch_jewellery.png';
+import mensJewelleryImg from '../assets/mens_jewellery.png';
+import mangalsutrasImg from '../assets/mangalsutras.png';
+import nosePinsImg from '../assets/nose_pins.png';
+import kidsJewelleryImg from '../assets/kids_jewellery.png';
+import goldCoinsImg from '../assets/gold_coins.png';
+import ankletsImg from '../assets/anklets.png';
+import pendantsImg from '../assets/pendants.png';
+import ringsImg from '../assets/rings.png';
+import necklacesImg from '../assets/necklaces.png';
+import sapphireHeritageSet from '../assets/sapphire_heritage_set.png';
+import goldKada from '../assets/gold_kada.png';
+import diamondBracelet from '../assets/diamond_bracelet.png';
+import goldChainsImg from '../assets/gold_chains.png';
+import kadaImg from '../assets/kada.png';
+
+const getProductFallbackImage = (prod) => {
+  const norm = String(prod?.category || prod?.name || '').toLowerCase().replace(/\s+/g, '');
+  if (norm.includes('solitaire')) return solitariesImg;
+  if (norm.includes('watch')) return watchJewelleryImg;
+  if (norm.includes('men')) return mensJewelleryImg;
+  if (norm.includes('mangalsutra')) return mangalsutrasImg;
+  if (norm.includes('nose')) return nosePinsImg;
+  if (norm.includes('kids')) return kidsJewelleryImg;
+  if (norm.includes('coin')) return goldCoinsImg;
+  if (norm.includes('anklet')) return ankletsImg;
+  if (norm.includes('pendant')) return pendantsImg;
+  if (norm.includes('earring')) return sapphireHeritageSet;
+  if (norm.includes('ring')) return ringsImg;
+  if (norm.includes('necklace')) return necklacesImg;
+  if (norm.includes('bangle')) return goldKada;
+  if (norm.includes('bracelet')) return diamondBracelet;
+  if (norm.includes('chain')) return goldChainsImg;
+  if (norm.includes('kada')) return kadaImg;
+  return ringsImg;
+};
 
 function BannerCarousel({ banners }) {
   const [active, setActive] = useState(0);
@@ -471,6 +511,10 @@ function isProductMatchGender(p, targetGender) {
       prodGender === 'child' ||
       isProductKids(p)
     );
+  }
+
+  if (filter === 'others' || filter === 'other') {
+    return prodGender === 'others' || prodGender === 'other';
   }
 
   return prodGender.includes(filter) || name.includes(filter) || cat.includes(filter);
@@ -1174,7 +1218,7 @@ export default function Collections({
                 <div className="border-b border-gray-100 pb-3">
                   <span className="text-[9px] uppercase tracking-[0.2em] font-extrabold text-[#1B1B1B] block mb-2">Gender</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {['All', 'Women', 'Men', 'Unisex'].map(g => (
+                    {['All', 'Women', 'Men', 'Unisex', 'Others'].map(g => (
                       <button key={g} onClick={() => handleSetGenderFilter(g.toLowerCase())}
                         className={`px-2.5 py-1 rounded-full text-[9px] font-semibold border transition-all cursor-pointer border-solid ${genderFilter === g.toLowerCase() ? 'bg-[#4A126D] text-white border-[#4A126D]' : 'bg-white text-gray-600 border-gray-200 hover:border-[#4A126D]'}`}>
                         {g}
@@ -1430,7 +1474,7 @@ export default function Collections({
                 <div className="border-b border-gray-100 py-1.5 sm:py-3 text-left">
                   <span className="text-[8px] sm:text-[10px] uppercase tracking-[0.2em] font-extrabold text-[#1B1B1B] block mb-1.5 sm:mb-2.5">Gender</span>
                   <div className="space-y-1 sm:space-y-2">
-                    {['All', 'Women', 'Men', 'Unisex'].map(g => (
+                    {['All', 'Women', 'Men', 'Unisex', 'Others'].map(g => (
                       <label key={g} className="flex items-center gap-1.5 sm:gap-2.5 cursor-pointer group">
                         <input type="radio" name="gender" checked={genderFilter === g.toLowerCase()} onChange={() => handleSetGenderFilter(g.toLowerCase())} className="accent-[#4A126D] w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 cursor-pointer" />
                         <span className={`text-[9px] sm:text-[11px] font-sans leading-none ${genderFilter === g.toLowerCase() ? 'text-[#4A126D] font-bold' : 'text-gray-600 group-hover:text-[#4A126D]'}`}>{g}</span>
@@ -1647,8 +1691,15 @@ export default function Collections({
                         <div className="aspect-square rounded-xl sm:rounded-[1.5rem] overflow-hidden relative bg-white border border-solid border-[#DDA0DD]/5 shrink-0 text-center">
                           {prod.img ? (
                             <img
-                              src={prod.img}
+                              src={getOptimizedImageUrl(prod.img, { width: 600 })}
                               alt={prod.name}
+                              loading="lazy"
+                              onError={(e) => {
+                                const fallback = getProductFallbackImage(prod);
+                                if (e.currentTarget.src !== fallback) {
+                                  e.currentTarget.src = fallback;
+                                }
+                              }}
                               className="w-full h-full object-contain p-4 scale-100 group-hover:scale-110 transition-transform duration-[1200ms] ease-out mix-blend-multiply"
                             />
                           ) : (

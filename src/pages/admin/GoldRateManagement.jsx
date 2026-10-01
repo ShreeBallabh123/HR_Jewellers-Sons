@@ -31,6 +31,7 @@ function RateInputCard({
     emerald:  { border: 'border-emerald-300 dark:border-emerald-700/60', ring: 'focus:border-emerald-400 focus:ring-emerald-400/20', dot: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', bgBadge: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' },
     orange:   { border: 'border-orange-300 dark:border-orange-700/60', ring: 'focus:border-orange-400 focus:ring-orange-400/20', dot: 'bg-orange-500', text: 'text-orange-600 dark:text-orange-400', bgBadge: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-300 dark:border-orange-700' },
     purple:   { border: 'border-purple-300 dark:border-purple-700/60', ring: 'focus:border-purple-400 focus:ring-purple-400/20', dot: 'bg-purple-500', text: 'text-purple-600 dark:text-purple-400', bgBadge: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700' },
+    indigo:   { border: 'border-indigo-300 dark:border-indigo-700/60', ring: 'focus:border-indigo-400 focus:ring-indigo-400/20', dot: 'bg-indigo-500', text: 'text-indigo-600 dark:text-indigo-400', bgBadge: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-700' },
     blue:     { border: 'border-blue-300 dark:border-blue-700/60', ring: 'focus:border-blue-400 focus:ring-blue-400/20', dot: 'bg-blue-500', text: 'text-blue-600 dark:text-blue-400', bgBadge: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700' },
     cyan:     { border: 'border-cyan-300 dark:border-cyan-700/60', ring: 'focus:border-cyan-400 focus:ring-cyan-400/20', dot: 'bg-cyan-500', text: 'text-cyan-600 dark:text-cyan-400', bgBadge: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-300 dark:border-cyan-700' },
     slate:    { border: 'border-slate-300 dark:border-slate-700/60', ring: 'focus:border-slate-400 focus:ring-slate-400/20', dot: 'bg-slate-500', text: 'text-slate-600 dark:text-slate-400', bgBadge: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700' },
@@ -141,6 +142,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
     goldRate20k: '',
     goldRate18k: '',
     goldRate14k: '',
+    goldRate9k: '',
     silverRate: '',
     silverRate925: '',
     silverRateNormal: '',
@@ -152,6 +154,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
     '20k': DEFAULT_PURITY_PERCENTAGES['20K'],
     '18k': DEFAULT_PURITY_PERCENTAGES['18K'],
     '14k': DEFAULT_PURITY_PERCENTAGES['14K'],
+    '9k':  DEFAULT_PURITY_PERCENTAGES['9K'] ?? 37.50,
     'silver925': 92.50,
     'silverNormal': 90.00,
   });
@@ -173,6 +176,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
           '20k': Number(data.purityPercentages?.['20k'] ?? DEFAULT_PURITY_PERCENTAGES['20K']),
           '18k': Number(data.purityPercentages?.['18k'] ?? DEFAULT_PURITY_PERCENTAGES['18K']),
           '14k': Number(data.purityPercentages?.['14k'] ?? DEFAULT_PURITY_PERCENTAGES['14K']),
+          '9k':  Number(data.purityPercentages?.['9k']  ?? DEFAULT_PURITY_PERCENTAGES['9K'] ?? 37.50),
           'silver925': Number(data.purityPercentages?.['silver925'] ?? data.purityPercentages?.['925'] ?? 92.50),
           'silverNormal': Number(data.purityPercentages?.['silverNormal'] ?? data.purityPercentages?.['normal'] ?? 90.00),
         };
@@ -190,6 +194,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
           goldRate20k:      data.goldRate20k || derived.goldRate20k || '',
           goldRate18k:      data.goldRate18k || derived.goldRate18k || '',
           goldRate14k:      data.goldRate14k || derived.goldRate14k || '',
+          goldRate9k:       data.goldRate9k  || derived.goldRate9k  || '',
           silverRate:       baseSilver,
           silverRate925:    data.silverRate925 || derived925,
           silverRateNormal: data.silverRateNormal || derivedNormal,
@@ -205,7 +210,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
     );
   }, []);
 
-  // Recalculate 22K, 20K, 18K, 14K from 24K and current purity percentages
+  // Recalculate 22K, 20K, 18K, 14K, 9K from 24K and current purity percentages
   const recalculateFrom24k = (base24k, currentPercentages = percentages) => {
     if (!base24k || base24k <= 0) {
       return {
@@ -213,6 +218,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
         goldRate20k: '',
         goldRate18k: '',
         goldRate14k: '',
+        goldRate9k: '',
       };
     }
     const d = deriveRates(base24k, currentPercentages);
@@ -221,10 +227,11 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
       goldRate20k: d.goldRate20k,
       goldRate18k: d.goldRate18k,
       goldRate14k: d.goldRate14k,
+      goldRate9k:  d.goldRate9k,
     };
   };
 
-  // Master 24K Change handler: auto-populates 22K, 20K, 18K, 14K
+  // Master 24K Change handler: auto-populates 22K, 20K, 18K, 14K, 9K
   const handle24kChange = (val) => {
     const update = { ...draftRates, goldRate24k: val };
     if (autoDerive && val > 0) {
@@ -233,6 +240,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
       update.goldRate20k = derived.goldRate20k;
       update.goldRate18k = derived.goldRate18k;
       update.goldRate14k = derived.goldRate14k;
+      update.goldRate9k  = derived.goldRate9k;
     }
     setDraftRates(update);
   };
@@ -255,7 +263,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
     setPercentages(updatedPercentages);
 
     if (autoDerive) {
-      if (['22k', '20k', '18k', '14k'].includes(karatKey) && draftRates.goldRate24k > 0) {
+      if (['22k', '20k', '18k', '14k', '9k'].includes(karatKey) && draftRates.goldRate24k > 0) {
         const derived = recalculateFrom24k(draftRates.goldRate24k, updatedPercentages);
         setDraftRates(prev => ({
           ...prev,
@@ -263,6 +271,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
           goldRate20k: derived.goldRate20k,
           goldRate18k: derived.goldRate18k,
           goldRate14k: derived.goldRate14k,
+          goldRate9k:  derived.goldRate9k,
         }));
       } else if (karatKey === 'silver925' && draftRates.silverRate > 0) {
         setDraftRates(prev => ({
@@ -476,9 +485,9 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
               />
             </div>
 
-            {/* 14K Card */}
+            {/* 14K & 9K Cards */}
             <div className="pt-2">
-              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <RateInputCard
                   id="rate-14k"
                   label="14K Gold Rate"
@@ -490,6 +499,21 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
                   value={draftRates.goldRate14k}
                   onChange={(v) => setDraftRates({ ...draftRates, goldRate14k: v })}
                   accentColor="purple"
+                  disabled={autoDerive}
+                  baseRate24k={draftRates.goldRate24k}
+                />
+
+                <RateInputCard
+                  id="rate-9k"
+                  label="9K Gold Rate"
+                  sublabel="Affordable & Light Fashion Wear (375)"
+                  karat="9K"
+                  percentage={percentages['9k']}
+                  onPercentageChange={(pct) => handlePercentageChange('9k', pct)}
+                  badge="375 AFFORDABLE"
+                  value={draftRates.goldRate9k}
+                  onChange={(v) => setDraftRates({ ...draftRates, goldRate9k: v })}
+                  accentColor="indigo"
                   disabled={autoDerive}
                   baseRate24k={draftRates.goldRate24k}
                 />
@@ -628,6 +652,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
                   { label: '20K Traditional Gold', value: draftRates.goldRate20k, unit: '/10g', color: 'text-emerald-400', divisor: 10 },
                   { label: '18K Ornament Gold', value: draftRates.goldRate18k, unit: '/10g', color: 'text-orange-400', divisor: 10 },
                   { label: '14K Modern Gold', value: draftRates.goldRate14k, unit: '/10g', color: 'text-purple-400', divisor: 10 },
+                  { label: '9K Affordable Gold', value: draftRates.goldRate9k, unit: '/10g', color: 'text-indigo-400', divisor: 10 },
                 ].map(({ label, value, unit, color, divisor }) => (
                   <div key={label} className="flex items-center justify-between border-b border-white/5 pb-2 last:border-b-0 last:pb-0">
                     <div>
@@ -726,7 +751,7 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
                     Publish Rate Changes?
                   </h3>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
-                    This will push new Gold (24K, 22K, 20K, 18K), Silver (999, 925, Normal) &amp; Platinum rates live immediately. All dynamic jewellery items will recalculate prices in real time.
+                    This will push new Gold (24K, 22K, 20K, 18K, 14K, 9K), Silver (999, 925, Normal) &amp; Platinum rates live immediately. All dynamic jewellery items will recalculate prices in real time.
                   </p>
                 </div>
               </div>
@@ -736,6 +761,9 @@ export default function GoldRateManagement({ setAdminNotification, adminUser }) 
                 {[
                   { label: '24K Pure Gold', value: draftRates.goldRate24k, unit: '/10g' },
                   { label: '22K Gold', value: draftRates.goldRate22k, unit: '/10g' },
+                  { label: '18K Gold', value: draftRates.goldRate18k, unit: '/10g' },
+                  { label: '14K Gold', value: draftRates.goldRate14k, unit: '/10g' },
+                  { label: '9K Gold', value: draftRates.goldRate9k, unit: '/10g' },
                   { label: '999 Fine Silver', value: draftRates.silverRate, unit: '/kg' },
                   { label: '925 Sterling Silver', value: draftRates.silverRate925, unit: '/kg' },
                 ].map(({ label, value, unit }) => value ? (

@@ -14,7 +14,8 @@ export function useRates() {
     goldRate20k       = 65417,
     goldRate18k       = 58875,
     goldRate14k       = 45788,
-    purityPercentages = { '24k': 100, '22k': 91.67, '20k': 83.33, '18k': 75.00, '14k': 58.33 },
+    goldRate9k        = 29438,
+    purityPercentages = { '24k': 100, '22k': 91.67, '20k': 83.33, '18k': 75.00, '14k': 58.33, '9k': 37.50 },
     silverRate        = 92000,
     silverRate1kg     = 92000,
     silverRate925     = 85100,
@@ -32,6 +33,7 @@ export function useRates() {
   const goldRate20kPerGram       = goldRate20k / 10;
   const goldRate18kPerGram       = goldRate18k / 10;
   const goldRate14kPerGram       = goldRate14k / 10;
+  const goldRate9kPerGram        = goldRate9k / 10;
   const silverRate1g             = RateService.convertKgToGramSilver(silverRate1kg || silverRate, '999');
   const silverRate925PerGram     = RateService.convertKgToGramSilver(silverRate925, '925');
   const silverRateNormalPerGram  = RateService.convertKgToGramSilver(silverRateNormal, 'normal');
@@ -43,6 +45,7 @@ export function useRates() {
       goldRate20k,
       goldRate18k,
       goldRate14k,
+      goldRate9k,
       silverRate925,
       silverRateNormal,
       platinumRate,
@@ -61,6 +64,7 @@ export function useRates() {
     goldRate20k,
     goldRate18k,
     goldRate14k,
+    goldRate9k,
     purityPercentages,
     silverRate,
     silverRate1kg,
@@ -78,6 +82,7 @@ export function useRates() {
     goldRate20kPerGram,
     goldRate18kPerGram,
     goldRate14kPerGram,
+    goldRate9kPerGram,
     silverRate1g,
     silverRate925PerGram,
     silverRateNormalPerGram,

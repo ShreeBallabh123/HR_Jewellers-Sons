@@ -4,6 +4,7 @@ import { useProducts } from '../hooks/useProducts';
 import { useRates } from '../hooks/useRates';
 import Modal from '../components/Modal';
 import BookingForm from '../forms/BookingForm';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 // Category Image Fallbacks
 import solitariesImg from '../assets/solitaries.png';
@@ -428,7 +429,8 @@ export default function Home({
                       navigateTo('collections');
                     }
                   };
-                  const catImg = cat.img || getCategoryFallbackImage(cat.name || cat.id);
+                  const rawCatImg = cat.img || getCategoryFallbackImage(cat.name || cat.id);
+                  const catImg = getOptimizedImageUrl(rawCatImg, { width: 300 });
 
                   return (
                     <div
@@ -449,6 +451,12 @@ export default function Home({
                           alt={cat.name}
                           loading="lazy"
                           decoding="async"
+                          onError={(e) => {
+                            const fallback = getCategoryFallbackImage(cat.name || cat.id);
+                            if (e.currentTarget.src !== fallback) {
+                              e.currentTarget.src = fallback;
+                            }
+                          }}
                           className="w-[72%] h-[72%] object-contain object-center transition-transform duration-[250ms] ease-out group-hover:scale-[1.03] filter drop-shadow-[0_8px_12px_rgba(90,74,74,0.12)] mix-blend-multiply"
                         />
                       </div>
@@ -1030,7 +1038,8 @@ export default function Home({
                       navigateTo('collections');
                     }
                   };
-                  const catImg = cat.img || getCategoryFallbackImage(cat.name || cat.id);
+                  const rawCatImg = cat.img || getCategoryFallbackImage(cat.name || cat.id);
+                  const catImg = getOptimizedImageUrl(rawCatImg, { width: 250 });
 
                   return (
                     <div
@@ -1045,6 +1054,12 @@ export default function Home({
                           src={catImg}
                           alt={cat.name}
                           loading="lazy"
+                          onError={(e) => {
+                            const fallback = getCategoryFallbackImage(cat.name || cat.id);
+                            if (e.currentTarget.src !== fallback) {
+                              e.currentTarget.src = fallback;
+                            }
+                          }}
                           className="w-[72%] h-[72%] object-contain transition-transform duration-300 filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.06)] mix-blend-multiply"
                         />
                       </div>
