@@ -1,0 +1,5 @@
+backup_images
+backup-cloudinary-images.js
+*.log
+.env.local
+.env.*.local

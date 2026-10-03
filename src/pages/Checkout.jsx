@@ -145,12 +145,16 @@ export default function Checkout({ navigateTo, triggerAudio }) {
         body: JSON.stringify({ amount: orderAmountPaise, currency: 'INR' })
       });
 
-      if (!res.ok) {
-        const errObj = await res.json();
-        throw new Error(errObj.error || 'Failed to initialize order on server');
+      let orderData;
+      try {
+        orderData = await res.json();
+      } catch (parseErr) {
+        orderData = { error: `Server error (${res.status}): ${res.statusText || 'Unable to parse server response'}` };
       }
 
-      const orderData = await res.json();
+      if (!res.ok) {
+        throw new Error(orderData?.error || `Failed to initialize order (Status ${res.status})`);
+      }
 
       const options = {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TAEDNGVFKx1WUP',

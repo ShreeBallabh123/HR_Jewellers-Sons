@@ -81,6 +81,7 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error('Razorpay Order Creation Error:', error);
-    return res.status(500).json({ error: error.message });
+    const errorMessage = error?.error?.description || error?.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
+    return res.status(500).json({ error: errorMessage || 'Failed to initialize order with Razorpay' });
   }
 }
