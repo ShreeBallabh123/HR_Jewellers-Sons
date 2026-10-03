@@ -50,7 +50,7 @@ export default function SavingsEnroll({
   return (
     <div className="bg-[#FAF8F6] min-h-screen pb-16 font-sans text-gray-800">
       {/* Enrollment Header */}
-      <header className="w-full bg-white border-b border-gray-200 py-4 px-6 sm:px-12 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <header className="w-full bg-white border-b border-gray-200 py-5 sm:py-5 px-6 sm:px-12 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-xs">
         {/* Logo */}
         <div onClick={() => navigateTo('home')} className="flex items-center space-x-2 font-serif text-lg font-bold text-[#031838] tracking-widest cursor-pointer select-none">
           <span>HR JEWELLER &amp; SONS</span>

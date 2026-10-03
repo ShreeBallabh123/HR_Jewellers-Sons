@@ -783,7 +783,7 @@ export default function Navbar({
 
               <div className="text-[9px] font-bold uppercase tracking-widest text-zinc-400 px-2 pt-3 pb-2">Collections</div>
 
-              {/* Gender Quick Nav: For Men, For Women, For Kids */}
+              {/* Gender & Gifting Quick Nav */}
               {[
                 { 
                   label: 'For Men', 
@@ -800,15 +800,26 @@ export default function Navbar({
                   gender: 'kids', 
                   icon: <Baby className="w-4 h-4 text-[#C8A646]" /> 
                 },
+                { 
+                  label: 'For Gifting', 
+                  categoryTab: 'Gifts & Pooja', 
+                  icon: <Gift className="w-4 h-4 text-[#C8A646]" /> 
+                },
               ].map(item => (
                 <button
                   key={item.label}
                   onClick={() => {
                     triggerAudio('click');
                     setMobileMenuOpen(false);
-                    setMetalFilter('all');
-                    setGenderFilter(item.gender);
-                    changeCategoryTab('Collections', 'all', item.gender);
+                    if (item.categoryTab) {
+                      setMetalFilter('all');
+                      setGenderFilter('all');
+                      changeCategoryTab(item.categoryTab, 'all', 'all');
+                    } else {
+                      setMetalFilter('all');
+                      setGenderFilter(item.gender);
+                      changeCategoryTab('Collections', 'all', item.gender);
+                    }
                     navigateTo('collections');
                   }}
                   className="flex items-center w-full text-left px-4 py-3 rounded-xl active:bg-zinc-50 hover:bg-[#C8A646]/5 border-none cursor-pointer transition-colors"

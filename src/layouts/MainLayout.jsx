@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import CartDrawer from '../components/CartDrawer';
+import WishlistDrawer from '../components/WishlistDrawer';
 import CustomerAccountModal from '../components/CustomerAccountModal';
 import { useCart } from '../hooks/useCart';
+import { useWishlist } from '../hooks/useWishlist';
 
 export default function MainLayout({
   children,
@@ -25,6 +27,7 @@ export default function MainLayout({
   setSearchQuery
 }) {
   const { cartOpen, setCartOpen } = useCart();
+  const { wishlistOpen, setWishlistOpen } = useWishlist();
   const [customerAccountOpen, setCustomerAccountOpen] = useState(false);
   const [customerAccountTab, setCustomerAccountTab] = useState('orders');
 
@@ -85,7 +88,7 @@ export default function MainLayout({
       )}
 
       {/* Main Content Area */}
-      <div className={currentPage === 'checkout' ? 'pt-0' : 'pt-[116px] lg:pt-[150px]'}>
+      <div className={currentPage === 'checkout' ? 'pt-0' : 'pt-[136px] sm:pt-[140px] lg:pt-[150px]'}>
         {children}
       </div>
 
@@ -161,6 +164,15 @@ export default function MainLayout({
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         navigateTo={navigateTo}
+      />
+
+      {/* Wishlist Drawer Overlay */}
+      <WishlistDrawer
+        isOpen={wishlistOpen}
+        onClose={() => setWishlistOpen(false)}
+        navigateTo={navigateTo}
+        navigateToPDP={navigateToPDP}
+        triggerAudio={triggerAudio}
       />
     </div>
   );

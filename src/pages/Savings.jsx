@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSavings } from '../contexts/SavingsContext';
-import savingsHeroJewellery from '../assets/savings_hero_jewellery.png';
+import bannerSavings11_1 from '../assets/banner_savings_11_1.webp';
 
 export default function Savings({
   triggerAudio,
@@ -28,11 +28,11 @@ export default function Savings({
       {/* MOBILE VIEW */}
       <div className="lg:hidden bg-white min-h-screen pb-24 text-[#1B1B1B]">
         {/* FULL WIDTH BANNER */}
-        <div className="w-full bg-[#fdf5ee]">
+        <div className="w-full aspect-[2400/778] overflow-hidden bg-[#fdf5ee]">
           <img
-            src={savingsHeroJewellery}
+            src={bannerSavings11_1}
             alt="Gold Mine 11+1 Plan"
-            className="w-full object-contain"
+            className="w-full h-full object-cover object-center"
           />
         </div>
 
@@ -423,11 +423,11 @@ export default function Savings({
       {/* DESKTOP VIEW */}
       <div className="hidden lg:block bg-white min-h-screen">
         {/* 1. FULL WIDTH BANNER */}
-        <div className="w-full bg-[#fdf5ee]">
+        <div className="w-full aspect-[2400/778] overflow-hidden bg-[#fdf5ee]">
           <img
-            src={savingsHeroJewellery}
+            src={bannerSavings11_1}
             alt="Gold Mine 11+1 Monthly Installment Plan"
-            className="w-full object-contain"
+            className="w-full h-full object-cover object-center"
           />
         </div>
 

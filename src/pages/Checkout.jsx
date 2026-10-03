@@ -912,14 +912,6 @@ export default function Checkout({ navigateTo, triggerAudio }) {
                 </button>
               )}
 
-              {/* Apply Voucher */}
-              {checkoutFlowStep === 1 && (
-                <p className="text-[11px] text-[#006361] font-semibold cursor-pointer flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5" />
-                  <span>Apply Voucher / Gift Card</span>
-                </p>
-              )}
-
               <div className="border-t border-gray-100 pt-3">
                 <p className="text-[11px] text-gray-400 leading-relaxed font-sans">
                   Any Questions?<br />
