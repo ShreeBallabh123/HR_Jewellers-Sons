@@ -184,6 +184,8 @@ export default function ProductDetail({
     (detailProduct.categoryType || '').toLowerCase().includes('silver') ||
     (detailProduct.category || '').toLowerCase().includes('silver') ||
     (detailProduct.metal || detailProduct.metalType || '').toLowerCase().includes('silver') ||
+    (detailProduct.metal || detailProduct.metalType || '').toLowerCase().includes('sterling') ||
+    (detailProduct.title || detailProduct.name || '').toLowerCase().includes('silver') ||
     (detailProduct.metalPurity || detailProduct.carat || detailProduct.silverPurity || '').toLowerCase().includes('92.5') ||
     (detailProduct.metalPurity || detailProduct.carat || detailProduct.silverPurity || '').toLowerCase().includes('925') ||
     (detailProduct.metalPurity || detailProduct.carat || detailProduct.silverPurity || '').toLowerCase().includes('999')
@@ -714,9 +716,10 @@ export default function ProductDetail({
               {/* Tax Info */}
               <p className="text-[10px] text-[#888888] tracking-wider font-light uppercase">MRP inclusive of all taxes &amp; delivery insurance</p>
 
-              {/* Today's Metal Rate Notice - Only shown for live dynamic priced items, hidden for fixed price / silver articles */}
+              {/* Today's Metal Rate Notice - Only shown for live dynamic gold/platinum items, hidden for silver & fixed price items */}
               {(detailProduct?.priceCalculationMode === 'dynamic' || (computedPrices?.isLive && detailProduct?.priceCalculationMode !== 'manual')) && 
-                !(detailProduct?.category || '').toLowerCase().includes('article') && (
+                !(detailProduct?.category || '').toLowerCase().includes('article') && 
+                !isSilver && (
                 <div className="bg-[#FAF8F6] border border-solid border-[#E7DED2]/60 rounded-xl p-3.5 space-y-1.5 max-w-sm text-left">
                   <div className="flex justify-between items-center text-[10px] font-extrabold uppercase tracking-wider text-[#8A6623]">
                     <span>{activeRateLabel}</span>
@@ -735,21 +738,6 @@ export default function ProductDetail({
               <p className="text-xs text-[#5E5E5E] font-light leading-relaxed">
                 No Cost EMI starts at <span className="font-semibold text-[#181818]">₹{formatPrice(Math.round(computedProductPrice / 6))}/month</span> for 6 months · <button onClick={() => { triggerAudio('click'); navigateTo('terms-and-conditions'); }} className="text-[#B8893C] hover:text-[#A8772D] font-medium transition-colors duration-300 hover:underline cursor-pointer bg-transparent border-none">T&amp;C</button>
               </p>
-            </div>
-
-            {/* Promotions & Offers Section */}
-            <div className="pt-4 border-t border-[#E7DED2] space-y-3.5">
-              <h4 className="text-[9px] font-semibold text-[#888888] uppercase tracking-[0.2em]">Available Offers</h4>
-              <ul className="space-y-3 text-xs text-[#5E5E5E] font-light list-none p-0 m-0">
-                <li className="flex items-start gap-2">
-                  <span className="text-[#B8893C]">•</span>
-                  <span>Use code <span className="font-semibold text-[#181818]">ALLURE50</span> for a complimentary 50% waiver on handcrafted making charges.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-[#B8893C]">•</span>
-                  <span>Connect with a personal client curator for a bespoke live video showcase · <button onClick={(e) => { e.preventDefault(); triggerAudio('shimmer'); setConsultationModal(true); }} className="text-[#B8893C] hover:text-[#A8772D] transition-colors duration-300 hover:underline cursor-pointer bg-transparent border-none">Book Consultation</button></span>
-                </li>
-              </ul>
             </div>
 
             <div className="pt-6 border-t border-[#E7DED2] space-y-6">

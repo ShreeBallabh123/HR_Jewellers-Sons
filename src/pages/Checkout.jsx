@@ -157,7 +157,7 @@ export default function Checkout({ navigateTo, triggerAudio }) {
       }
 
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TAEDNGVFKx1WUP',
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_live_TjSF5XsxRRxyV1',
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'HR Jewellers & Sons',

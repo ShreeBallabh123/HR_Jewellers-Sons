@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Missing payment details' });
     }
 
-    const key_secret = process.env.RAZORPAY_KEY_SECRET || 'ne2v3Tl1NMbxzLZ9E7pO3ryX';
+    const key_secret = process.env.RAZORPAY_KEY_SECRET || 'AF17RghPWfEa5WDNsMj4QXwc';
 
     // Algorithm: HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET)
     const expectedSignature = crypto
@@ -61,10 +61,14 @@ export default async function handler(req, res) {
       .update(razorpay_order_id + '|' + razorpay_payment_id)
       .digest('hex');
 
-    if (expectedSignature === razorpay_signature) {
+    const expectedBuf = Buffer.from(expectedSignature, 'utf-8');
+    const actualBuf = Buffer.from(String(razorpay_signature), 'utf-8');
+    const isValid = expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+
+    if (isValid) {
       return res.status(200).json({ success: true, message: 'Payment verified successfully' });
     } else {
-      return res.status(400).json({ success: false, error: 'Signature mismatch' });
+      return res.status(400).json({ success: false, error: 'Signature mismatch / Invalid payment authenticity' });
     }
   } catch (error) {
     console.error('Razorpay Signature Verification Error:', error);

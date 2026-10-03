@@ -523,9 +523,9 @@ export default function Home({
         {/* ==========================================================
           PROMOTIONAL CAROUSEL
           ========================================================== */}
-        <section className="w-full bg-[#F8F5F0] py-20 flex flex-col items-center justify-center overflow-hidden">
+        <section className="w-full bg-[#F8F5F0] py-6 sm:py-16 flex flex-col items-center justify-center overflow-hidden">
           <div
-            className="w-full h-[200px] sm:h-auto sm:aspect-[2400/778] overflow-hidden bg-white relative group select-none outline-none"
+            className="w-full aspect-[2400/778] overflow-hidden bg-white relative group select-none outline-none shadow-sm"
             tabIndex={0}
             onKeyDown={handlePromoKeyDown}
             onTouchStart={handlePromoTouchStart}
@@ -538,12 +538,11 @@ export default function Home({
               <AnimatePresence initial={false}>
                 <motion.div
                   key={currentPromoSlide}
-                  initial={{ opacity: 0, scale: 1 }}
-                  animate={{ opacity: 1, scale: 1.03 }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{
-                    opacity: { duration: 0.8, ease: "easeInOut" },
-                    scale: { duration: 5.8, ease: "linear" }
+                    opacity: { duration: 0.6, ease: "easeInOut" }
                   }}
                   onClick={() => {
                     triggerAudio('click');
@@ -582,9 +581,9 @@ export default function Home({
                   />
 
                   {/* Call-to-action button overlay */}
-                  <div className="absolute bottom-4 left-4 sm:bottom-8 sm:left-8 lg:bottom-12 lg:left-12 z-30 pointer-events-none">
+                  <div className="absolute bottom-2 left-2 sm:bottom-8 sm:left-8 lg:bottom-12 lg:left-12 z-30 pointer-events-none">
                     <button
-                      className="px-4 py-2 sm:px-6 sm:py-3 lg:px-8 lg:py-3.5 bg-[#C9A14A] hover:bg-[#b08836] text-white font-sans text-[10px] sm:text-xs lg:text-sm font-extrabold uppercase tracking-widest rounded-full transition-all duration-300 transform group-hover:scale-105 shadow-lg border-none font-bold"
+                      className="px-2.5 py-1 sm:px-6 sm:py-3 lg:px-8 lg:py-3.5 bg-[#C9A14A] hover:bg-[#b08836] text-white font-sans text-[9px] sm:text-xs lg:text-sm font-extrabold uppercase tracking-widest rounded-full transition-all duration-300 transform group-hover:scale-105 shadow-md border-none font-bold"
                     >
                       View Offer
                     </button>
@@ -595,20 +594,20 @@ export default function Home({
           </div>
 
           {/* Navigation Controls */}
-          <div className="w-full max-w-[600px] mx-auto flex items-center justify-between mt-6 px-6 select-none">
+          <div className="w-full max-w-[600px] mx-auto flex items-center justify-between mt-3 sm:mt-6 px-6 select-none">
             <button
               onClick={() => {
                 triggerAudio('click');
                 setCurrentPromoSlide((prev) => (prev - 1 + promoBanners.length) % promoBanners.length);
               }}
-              className="w-10 h-10 rounded-full border border-solid border-[#C9A14A]/30 hover:border-[#C9A14A] hover:bg-white text-[#C9A14A] flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer bg-transparent"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-solid border-[#C9A14A]/30 hover:border-[#C9A14A] hover:bg-white text-[#C9A14A] flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer bg-transparent"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
               </svg>
             </button>
 
-            <div className="flex space-x-3 items-center">
+            <div className="flex space-x-2 sm:space-x-3 items-center">
               {promoBanners.map((_, idx) => (
                 <button
                   key={`promo-dot-${idx}`}
@@ -616,7 +615,7 @@ export default function Home({
                     triggerAudio('click');
                     setCurrentPromoSlide(idx);
                   }}
-                  className={`h-2 rounded-full transition-all duration-300 border-none cursor-pointer ${currentPromoSlide === idx ? "w-8 bg-[#C9A14A]" : "w-2 bg-[#C9A14A]/30 hover:bg-[#C9A14A]/60"}`}
+                  className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 border-none cursor-pointer ${currentPromoSlide === idx ? "w-6 sm:w-8 bg-[#C9A14A]" : "w-1.5 sm:w-2 bg-[#C9A14A]/30 hover:bg-[#C9A14A]/60"}`}
                 />
               ))}
             </div>
@@ -626,9 +625,9 @@ export default function Home({
                 triggerAudio('click');
                 setCurrentPromoSlide((prev) => (prev + 1) % promoBanners.length);
               }}
-              className="w-10 h-10 rounded-full border border-solid border-[#C9A14A]/30 hover:border-[#C9A14A] hover:bg-white text-[#C9A14A] flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer bg-transparent"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border border-solid border-[#C9A14A]/30 hover:border-[#C9A14A] hover:bg-white text-[#C9A14A] flex items-center justify-center transition-all duration-300 active:scale-95 cursor-pointer bg-transparent"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
             </button>
@@ -1088,18 +1087,22 @@ export default function Home({
           </div>
         </section>
 
-        {/* 11+1 savings plan promo banner */}
+        {/* MCPG Plain Gold Jewellery Offer Banner below Recommended for You */}
         <section className="w-full bg-transparent pb-8 overflow-hidden select-none text-center">
           <div
             onClick={() => {
               triggerAudio('click');
-              navigateTo('savings');
+              if (typeof setMetalFilter === 'function') setMetalFilter('gold');
+              if (typeof setGenderFilter === 'function') setGenderFilter('all');
+              if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
+              if (changeCategoryTab) changeCategoryTab('Collections', 'gold', 'all');
+              navigateTo('collections');
             }}
             className="w-full overflow-hidden relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border-y border-solid border-[#DDA0DD]/10 text-center"
           >
             <img
               src={offerSavingsBanner}
-              alt="Gold Mine 11+1 Monthly Installment Plan"
+              alt="Up to 20% OFF on Making Charges on Plain Gold Jewellery"
               loading="lazy"
               className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
             />
