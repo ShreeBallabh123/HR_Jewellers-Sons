@@ -629,7 +629,7 @@ export default function Savings({
                   <div style={{ textAlign: 'left' }}>
                     <p style={{ fontFamily: 'sans-serif', fontSize: '9px', letterSpacing: '0.25em', textTransform: 'uppercase', color: '#E89AA9', fontWeight: '700', margin: '0 0 4px' }}>Step 03</p>
                     <p style={{ fontFamily: '"Playfair Display", Georgia, serif', fontSize: '20px', fontWeight: '600', color: '#0B2341', margin: '0 0 4px', letterSpacing: '0.01em' }}>Enjoy Your Purchase</p>
-                    <p style={{ fontFamily: 'sans-serif', fontSize: '13px', color: '#6F727A', lineHeight: '1.6', margin: 0, maxWidth: '340px', fontWeight: '400' }}>Redeem your benefits and purchase any jewelry item online or in-store.</p>
+                    <p style={{ fontFamily: 'sans-serif', fontSize: '13px', color: '#6F727A', lineHeight: '1.6', margin: 0, maxWidth: '340px', fontWeight: '400' }}>Redeem your benefits and purchase any jewellery item online or in-store.</p>
                   </div>
                 </div>
               </div>

@@ -572,7 +572,7 @@ export default function Heritage({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 font-sans text-left">
                 {[
                   { title: "Bridal Consultation", desc: "Private bridal suites dedicated to mapping grand royal trousseaus." },
-                  { title: "Bespoke Custom Orders", desc: "Co-designing unique jewelry featuring custom CAD render reviews." },
+                  { title: "Bespoke Custom Orders", desc: "Co-designing unique jewellery featuring custom CAD render reviews." },
                   { title: "Trousseau Styling", desc: "Dedicated jewel matchings guided by luxury fashion experts." },
                   { title: "Royal VIP Hospitality", desc: "Chauffeur pick-up and champagne catering for visiting families." }
                 ].map((info, idx) => (

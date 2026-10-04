@@ -109,11 +109,14 @@ export function calculateDynamicPrice(product, rates = {}) {
   }
 
   // ── 1. Determine calculation mode ────────────────────────────────────────
-  const mode = product.priceCalculationMode || 
-    (product.silverWeight || product.goldWeight || product.netWeight || (!product.price && product.weight) ? 'dynamic' : (product.price ? 'manual' : 'dynamic'));
+  const rawMode = String(product.priceCalculationMode || '').toLowerCase().trim();
+  const isExplicitDynamic = rawMode === 'dynamic';
+  const isExplicitManual  = rawMode === 'manual' || rawMode === 'fixed';
+  const hasFixedPrice     = safeParseFloat(product.price) > 0;
 
-  if (mode !== 'dynamic' && product.price) {
-    // Legacy / manual mode with fixed stored price: use stored price with discount & GST handling
+  // If explicitly manual/fixed OR (not explicitly dynamic and has a positive fixed price)
+  if (isExplicitManual || (!isExplicitDynamic && hasFixedPrice)) {
+    // Fixed manual price mode: strictly use fixed stored price with discount & GST handling (NO live bullion rate recalculation)
     return calculateManualBreakdown(product);
   }
 

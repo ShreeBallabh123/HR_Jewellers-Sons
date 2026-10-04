@@ -106,7 +106,7 @@ const processStepsData = [
   {
     num: "06",
     title: "Final Delivery",
-    desc: "Packaged in premium, signature velvet jewelry caskets, ready for safe transit or physical showroom pick-up.",
+    desc: "Packaged in premium, signature velvet jewellery caskets, ready for safe transit or physical showroom pick-up.",
     img: processPackaging,
     fallback: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=1200&auto=format&fit=crop"
   }
@@ -251,14 +251,16 @@ export default function ProductDetail({
     }
   }
 
-  // Calculate live dynamic product price, taking into account user's custom metal/karat selection
+  // Calculate product price, taking into account user's custom metal/karat selection for dynamic items
+  const isDynamicMode = detailProduct?.priceCalculationMode === 'dynamic';
+
   const computedPrices = detailProduct && typeof calculatePrice === 'function'
     ? calculatePrice({
         ...detailProduct,
         metal: isSilver ? 'Silver' : isPlatinum ? 'Platinum' : (detailProduct.metal || 'Gold'),
-        carat: activePurity,
-        goldPurity: !isSilver && !isPlatinum ? activePurity : undefined,
-        silverPurity: isSilver ? activePurity : undefined,
+        carat: isDynamicMode ? activePurity : (detailProduct.carat || detailProduct.metalPurity || activePurity),
+        goldPurity: isDynamicMode && !isSilver && !isPlatinum ? activePurity : detailProduct.goldPurity,
+        silverPurity: isDynamicMode && isSilver ? activePurity : detailProduct.silverPurity,
       })
     : null;
 
@@ -1217,14 +1219,25 @@ export default function ProductDetail({
 
                   <div className="bg-[#FAF9F6] border border-[#E7DED2]/60 rounded-3xl p-6 space-y-6 shadow-xs">
                     <div className="space-y-4 text-xs font-light text-gray-700">
-                      {/* Metal Row */}
-                      {netWeight > 0 && (
+                      {/* Metal / Item Base Row */}
+                      {computedPrices.isLive ? (
+                        netWeight > 0 && (
+                          <div className="flex justify-between items-center py-1">
+                            <span>
+                              {displayCarat} {isSilver ? 'Silver' : isPlatinum ? 'Platinum' : 'Gold'}{netWeight > 0 ? ` (${netWeight}g @ ₹${(Number(metalRatePerGram) || 0).toLocaleString('en-IN')}/g)` : ''}
+                            </span>
+                            <span className="font-semibold font-mono text-gray-900">
+                              ₹{(Number(metalValue) || 0).toLocaleString('en-IN')}
+                            </span>
+                          </div>
+                        )
+                      ) : (
                         <div className="flex justify-between items-center py-1">
                           <span>
-                            {displayCarat} {isSilver ? 'Silver' : isPlatinum ? 'Platinum' : 'Gold'}{netWeight > 0 ? ` (${netWeight}g @ ₹${(Number(metalRatePerGram) || 0).toLocaleString('en-IN')}/g)` : ''}
+                            {displayCarat || (isSilver ? '925 Sterling Silver' : '22K Gold')} Jewellery Base Price {netWeight > 0 ? `(${netWeight}g)` : ''}
                           </span>
                           <span className="font-semibold font-mono text-gray-900">
-                            ₹{(Number(metalValue) || 0).toLocaleString('en-IN')}
+                            ₹{(Number(computedPrices.subtotal) || 0).toLocaleString('en-IN')}
                           </span>
                         </div>
                       )}
@@ -1360,7 +1373,7 @@ export default function ProductDetail({
                   {saveAmount > 0 && (
                     <div className="bg-[#EEF7F2] border border-[#A3D9C9] rounded-xl px-5 py-4 flex items-center justify-between text-xs">
                       <span className="font-bold text-[#006361] uppercase tracking-wider">
-                        Save on this jewelry
+                        Save on this jewellery
                       </span>
                       <span className="font-mono font-black text-sm text-[#006361] font-bold">
                         ₹{saveAmount.toLocaleString('en-IN')}
@@ -1443,7 +1456,7 @@ export default function ProductDetail({
         <div className="bg-[#F7F3EE] border-t border-b border-[#E7DED2] py-4 overflow-hidden select-none my-12" style={{ width: '100vw', position: 'relative', left: '50%', right: '50%', marginLeft: '-50vw', marginRight: '-50vw' }}>
           <div className="animate-marquee flex whitespace-nowrap">
             <div className="flex items-center gap-8 px-4 text-[9px] tracking-[0.25em] uppercase font-bold text-[#5E5E5E] shrink-0">
-              <span>Bespoke Jewelry, Handcrafted For You</span>
+              <span>Bespoke Jewellery, Handcrafted For You</span>
               <span className="text-[#B8893C]">✦</span>
               <span>Free Fully Insured Express Shipping</span>
               <span className="text-[#B8893C]">✦</span>
@@ -1451,7 +1464,7 @@ export default function ProductDetail({
               <span className="text-[#B8893C]">✦</span>
               <span>Virtual Concierge &amp; Live Video Consultation</span>
               <span className="text-[#B8893C]">✦</span>
-              <span>Bespoke Jewelry, Handcrafted For You</span>
+              <span>Bespoke Jewellery, Handcrafted For You</span>
               <span className="text-[#B8893C]">✦</span>
               <span>Free Fully Insured Express Shipping</span>
               <span className="text-[#B8893C]">✦</span>
@@ -1461,7 +1474,7 @@ export default function ProductDetail({
               <span className="text-[#B8893C]">✦</span>
             </div>
             <div className="flex items-center gap-8 px-4 text-[9px] tracking-[0.25em] uppercase font-bold text-[#5E5E5E] shrink-0">
-              <span>Bespoke Jewelry, Handcrafted For You</span>
+              <span>Bespoke Jewellery, Handcrafted For You</span>
               <span className="text-[#B8893C]">✦</span>
               <span>Free Fully Insured Express Shipping</span>
               <span className="text-[#B8893C]">✦</span>
@@ -1469,7 +1482,7 @@ export default function ProductDetail({
               <span className="text-[#B8893C]">✦</span>
               <span>Virtual Concierge &amp; Live Video Consultation</span>
               <span className="text-[#B8893C]">✦</span>
-              <span>Bespoke Jewelry, Handcrafted For You</span>
+              <span>Bespoke Jewellery, Handcrafted For You</span>
               <span className="text-[#B8893C]">✦</span>
               <span>Free Fully Insured Express Shipping</span>
               <span className="text-[#B8893C]">✦</span>

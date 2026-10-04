@@ -940,6 +940,7 @@ export default function ProductForm({
               id="prod-calc-mode"
               label="Price Mode"
               field="priceCalculationMode"
+              value={getVal('priceCalculationMode') || 'manual'}
               onChange={(e) => {
                 const mode = e.target.value;
                 updateFields({

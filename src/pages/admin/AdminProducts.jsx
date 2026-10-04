@@ -205,12 +205,20 @@ export default function AdminProducts({
     try {
       if (editingProduct) {
         // Edit mode save
-        await productsApi.updateProduct(editingProduct.id, editingProduct);
+        const payload = {
+          ...editingProduct,
+          priceCalculationMode: editingProduct.priceCalculationMode || (Number(editingProduct.price) > 0 ? 'manual' : 'dynamic')
+        };
+        await productsApi.updateProduct(editingProduct.id, payload);
         setEditingProduct(null);
         setAdminNotification({ message: 'Jewellery updated successfully!', type: 'success' });
       } else {
         // Create mode save
-        await productsApi.addProduct(newProduct);
+        const payload = {
+          ...newProduct,
+          priceCalculationMode: newProduct.priceCalculationMode || (Number(newProduct.price) > 0 ? 'manual' : 'dynamic')
+        };
+        await productsApi.addProduct(payload);
         setNewProduct({
           name: '',
           sku: '',

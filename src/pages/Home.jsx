@@ -95,7 +95,7 @@ const processStepsData = [
   {
     num: "06",
     title: "Final Delivery",
-    desc: "Packaged in premium, signature velvet jewelry caskets, ready for safe transit or physical showroom pick-up.",
+    desc: "Packaged in premium, signature velvet jewellery caskets, ready for safe transit or physical showroom pick-up.",
     img: processPackaging,
     fallback: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?q=80&w=1200&auto=format&fit=crop"
   }
