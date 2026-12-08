@@ -53,7 +53,10 @@ export default function AdminCategories({
       setCatImageUploadProgress('Uploaded successfully!');
     } catch (err) {
       console.error(err);
-      setCatImageUploadProgress('Upload failed.');
+      setCatImageUploadProgress(err?.isQuotaError ? err.message : 'Upload failed.');
+      if (err?.isQuotaError) {
+        setAdminNotification?.({ message: err.message, type: 'error' });
+      }
     }
   };
 
@@ -69,7 +72,10 @@ export default function AdminCategories({
       setEditCatImgProgress('Image Updated!');
     } catch (err) {
       console.error(err);
-      setEditCatImgProgress('Upload failed.');
+      setEditCatImgProgress(err?.isQuotaError ? err.message : 'Upload failed.');
+      if (err?.isQuotaError) {
+        setAdminNotification?.({ message: err.message, type: 'error' });
+      }
     }
   };
 

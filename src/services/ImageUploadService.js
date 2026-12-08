@@ -1,9 +1,17 @@
 import { uploadApi } from '../api/upload.api';
 import { compressImage } from '../utils/imageCompressor';
+import {
+  CloudinaryQuotaService,
+  CloudinaryQuotaError,
+  isCloudinaryLimitErrorMessage
+} from './CloudinaryQuotaService';
 
 export const ImageUploadService = {
-  // Upload media (Image or Video) with automatic client-side compression
+  // Upload media (Image or Video) with automatic client-side compression & monthly limit guard
   async uploadImage(file, timeoutMs = 90000) {
+    // 1. Check Cloudinary monthly limit BEFORE attempting upload
+    await CloudinaryQuotaService.checkBeforeUpload();
+
     const cloudinaryCloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
     const cloudinaryPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
@@ -47,10 +55,17 @@ export const ImageUploadService = {
 
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
-          throw new Error(errData.error?.message || `Cloudinary ${resourceType} upload failed with status ${response.status}`);
+          const errMsg = errData.error?.message || `Cloudinary ${resourceType} upload failed with status ${response.status}`;
+          if (response.status === 401 || response.status === 402 || response.status === 420 || response.status === 429 || isCloudinaryLimitErrorMessage(errMsg)) {
+            const status = await CloudinaryQuotaService.recordQuotaError(errMsg);
+            throw new CloudinaryQuotaError(status.blockReason, status);
+          }
+          throw new Error(errMsg);
         }
 
         const data = await response.json();
+        await CloudinaryQuotaService.recordUploadSuccess(uploadPayload.size || file.size || 0);
+
         return {
           name: file.name,
           url: data.secure_url || data.url,
@@ -59,6 +74,9 @@ export const ImageUploadService = {
           isVideo
         };
       } catch (err) {
+        if (err instanceof CloudinaryQuotaError || err?.isQuotaError) {
+          throw err;
+        }
         console.warn(`Cloudinary ${resourceType} upload failed, falling back to Firebase Storage:`, err);
       }
     }

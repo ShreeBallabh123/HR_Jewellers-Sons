@@ -11,6 +11,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminProducts from './pages/admin/AdminProducts';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminCategories from './pages/admin/AdminCategories';
+import AdminBanners from './pages/admin/AdminBanners';
 import AdminCustomers from './pages/admin/AdminCustomers';
 import GoldRateManagement from './pages/admin/GoldRateManagement';
 import AdminSecurity from './pages/admin/AdminSecurity';
@@ -330,6 +331,12 @@ export default function Admin() {
       {activeTab === 'inventory' && (
         <AdminCategories
           categories={categories}
+          setAdminNotification={setAdminNotification}
+        />
+      )}
+
+      {activeTab === 'banners' && (
+        <AdminBanners
           setAdminNotification={setAdminNotification}
         />
       )}

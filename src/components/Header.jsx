@@ -50,6 +50,8 @@ export default function Header({
         return 'Admin / Jewellery Catalog';
       case 'inventory':
         return 'Admin / Categories';
+      case 'banners':
+        return 'Admin / Storefront Banners';
       case 'orders':
         return 'Admin / Orders & Consults';
       case 'customers':

@@ -1,5 +1,8 @@
 backup_images
+backup_images_series
 backup-cloudinary-images.js
+backup-all-cloudinary.mjs
+migrate-cloudinary.mjs
 *.log
 .env.local
 .env.*.local

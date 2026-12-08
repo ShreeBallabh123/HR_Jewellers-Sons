@@ -4,6 +4,7 @@ import { useRates } from '../hooks/useRates';
 
 // Asset Imports
 import goldReserveBanner from '../assets/gold_reserve_banner.png';
+import { useBanners } from '../hooks/useBanners';
 
 export default function GoldReserve({
   navigateTo,
@@ -18,6 +19,8 @@ export default function GoldReserve({
   } = useSavings();
 
   const { goldRate24k = 78500 } = useRates();
+  const { banners } = useBanners();
+  const reserveBanner = banners?.goldReserveBanner;
   const savingsSchemeType = 'Gold Reserve';
 
   useEffect(() => {
@@ -29,13 +32,15 @@ export default function GoldReserve({
       {/* MOBILE VIEW */}
       <div className="lg:hidden bg-white min-h-screen pb-24 text-[#1B1B1B]">
         {/* FULL WIDTH BANNER */}
+        {reserveBanner?.enabled !== false && (
         <div className="w-full bg-[#FAF0ED] text-center">
           <img
-            src={goldReserveBanner}
-            alt="Gold Reserve Plan"
+            src={reserveBanner?.img || goldReserveBanner}
+            alt={reserveBanner?.alt || "Gold Reserve Plan"}
             className="w-full object-contain"
           />
         </div>
+        )}
 
         {/* QUICK ENROLL CARD */}
         <div className="w-full bg-[#FCFAFF] py-6 px-4">
@@ -383,13 +388,15 @@ export default function GoldReserve({
       {/* DESKTOP VIEW */}
       <div className="hidden lg:block bg-white min-h-screen">
         {/* FULL WIDTH BANNER */}
+        {reserveBanner?.enabled !== false && (
         <div className="w-full bg-[#FAF0ED] text-center">
           <img
-            src={goldReserveBanner}
-            alt="Gold Reserve 11+1 Monthly Installment Plan"
+            src={reserveBanner?.img || goldReserveBanner}
+            alt={reserveBanner?.alt || "Gold Reserve 11+1 Monthly Installment Plan"}
             className="w-full object-contain"
           />
         </div>
+        )}
 
         {/* QUICK ENROLL STRIP */}
         <div className="w-full border-b border-solid border-gray-100 bg-white">

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useProducts } from '../hooks/useProducts';
 import { useRates } from '../hooks/useRates';
+import { useBanners } from '../hooks/useBanners';
 import Modal from '../components/Modal';
 import BookingForm from '../forms/BookingForm';
 import { getOptimizedImageUrl } from '../utils/imageOptimizer';
@@ -101,7 +102,7 @@ const processStepsData = [
   }
 ];
 
-const promoBanners = [
+const defaultPromoBanners = [
   {
     id: 1,
     img: bannerGold20,
@@ -164,6 +165,10 @@ export default function Home({
   // Self-contained data from context
   const { products = [], categories = [], loading } = useProducts();
   const { goldRate24k = 78500, silverRate1g: silverRate = 92 } = useRates();
+  const { banners } = useBanners();
+  const promoBanners = (banners?.homePromoBanners || defaultPromoBanners).filter(b => b.enabled !== false);
+  const homeOfferBanner = banners?.homeOfferBanner;
+  const homeShowroomBanner = banners?.homeShowroomBanner;
 
   const categoriesLoaded = !loading;
   const isCatalogDark = false;
@@ -523,6 +528,10 @@ export default function Home({
         {/* ==========================================================
           PROMOTIONAL CAROUSEL
           ========================================================== */}
+        {promoBanners.length > 0 && (() => {
+          const activeSlideIdx = currentPromoSlide % promoBanners.length;
+          const activeBanner = promoBanners[activeSlideIdx];
+          return (
         <section className="w-full bg-[#F8F5F0] py-6 sm:py-16 flex flex-col items-center justify-center overflow-hidden">
           <div
             className="w-full aspect-[2400/778] overflow-hidden bg-white relative group select-none outline-none shadow-sm"
@@ -537,7 +546,7 @@ export default function Home({
             <div className="absolute inset-0 w-full h-full overflow-hidden cursor-pointer">
               <AnimatePresence initial={false}>
                 <motion.div
-                  key={currentPromoSlide}
+                  key={activeSlideIdx}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -546,48 +555,37 @@ export default function Home({
                   }}
                   onClick={() => {
                     triggerAudio('click');
-                    const banner = promoBanners[currentPromoSlide];
-                    if (banner.id === 1) {
-                      // Up to 20% OFF on Making Charges on Plain Gold Jewellery -> Collections (Gold)
-                      if (typeof setMetalFilter === 'function') setMetalFilter('gold');
-                      if (typeof setGenderFilter === 'function') setGenderFilter('all');
-                      if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
-                      if (changeCategoryTab) changeCategoryTab('Collections', 'gold', 'all');
-                      navigateTo('collections');
-                    } else if (banner.id === 4) {
-                      // Up to 50% OFF on Making Charges on Diamond Jewellery -> Collections (Diamond)
-                      if (typeof setMetalFilter === 'function') setMetalFilter('all');
-                      if (typeof setGenderFilter === 'function') setGenderFilter('all');
-                      if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
-                      if (changeCategoryTab) changeCategoryTab('Diamond', 'all', 'all');
-                      navigateTo('collections');
-                    } else {
-                      if (banner.tab) {
-                        changeCategoryTab(banner.tab, banner.metal || 'all', banner.gender || 'all');
-                      }
-                      if (banner.metal && typeof setMetalFilter === 'function') {
-                        setMetalFilter(banner.metal);
-                      }
-                      navigateTo(banner.link);
+                    const banner = activeBanner;
+                    if (!banner?.link) return;
+                    if (banner.tab && changeCategoryTab) {
+                      changeCategoryTab(banner.tab, banner.metal || 'all', banner.gender || 'all');
                     }
+                    if (banner.metal && typeof setMetalFilter === 'function') {
+                      setMetalFilter(banner.metal);
+                    }
+                    if (typeof setGenderFilter === 'function') setGenderFilter(banner.gender || 'all');
+                    if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
+                    navigateTo(banner.link);
                   }}
                   className="absolute inset-0 w-full h-full text-left group cursor-pointer"
                 >
                   <img
-                    src={promoBanners[currentPromoSlide].img}
-                    alt={promoBanners[currentPromoSlide].alt}
+                    src={activeBanner.img}
+                    alt={activeBanner.alt}
                     loading="lazy"
                     className="w-full h-full object-cover object-center select-none pointer-events-none"
                   />
 
                   {/* Call-to-action button overlay */}
+                  {activeBanner.ctaText !== '' && (
                   <div className="absolute bottom-2 left-2 sm:bottom-8 sm:left-8 lg:bottom-12 lg:left-12 z-30 pointer-events-none">
                     <button
                       className="px-2.5 py-1 sm:px-6 sm:py-3 lg:px-8 lg:py-3.5 bg-[#C9A14A] hover:bg-[#b08836] text-white font-sans text-[9px] sm:text-xs lg:text-sm font-extrabold uppercase tracking-widest rounded-full transition-all duration-300 transform group-hover:scale-105 shadow-md border-none font-bold"
                     >
-                      View Offer
+                      {activeBanner.ctaText || 'View Offer'}
                     </button>
                   </div>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -615,7 +613,7 @@ export default function Home({
                     triggerAudio('click');
                     setCurrentPromoSlide(idx);
                   }}
-                  className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 border-none cursor-pointer ${currentPromoSlide === idx ? "w-6 sm:w-8 bg-[#C9A14A]" : "w-1.5 sm:w-2 bg-[#C9A14A]/30 hover:bg-[#C9A14A]/60"}`}
+                  className={`h-1.5 sm:h-2 rounded-full transition-all duration-300 border-none cursor-pointer ${activeSlideIdx === idx ? "w-6 sm:w-8 bg-[#C9A14A]" : "w-1.5 sm:w-2 bg-[#C9A14A]/30 hover:bg-[#C9A14A]/60"}`}
                 />
               ))}
             </div>
@@ -633,6 +631,8 @@ export default function Home({
             </button>
           </div>
         </section>
+          );
+        })()}
 
         {/* ==========================================================
           LATEST CAMPAIGN COLLECTIONS
@@ -1088,34 +1088,46 @@ export default function Home({
         </section>
 
         {/* MCPG Plain Gold Jewellery Offer Banner below Recommended for You */}
+        {homeOfferBanner?.enabled !== false && (
         <section className="w-full bg-transparent pb-8 overflow-hidden select-none text-center">
           <div
             onClick={() => {
               triggerAudio('click');
-              if (typeof setMetalFilter === 'function') setMetalFilter('gold');
+              const targetMetal = homeOfferBanner?.metal || 'gold';
+              const targetTab = homeOfferBanner?.tab || 'Collections';
+              const targetLink = homeOfferBanner?.link || 'collections';
+              if (typeof setMetalFilter === 'function') setMetalFilter(targetMetal);
               if (typeof setGenderFilter === 'function') setGenderFilter('all');
               if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
-              if (changeCategoryTab) changeCategoryTab('Collections', 'gold', 'all');
-              navigateTo('collections');
+              if (changeCategoryTab && targetTab) changeCategoryTab(targetTab, targetMetal, 'all');
+              if (targetLink) navigateTo(targetLink);
             }}
             className="w-full overflow-hidden relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border-y border-solid border-[#DDA0DD]/10 text-center"
           >
             <img
-              src={offerSavingsBanner}
-              alt="Up to 20% OFF on Making Charges on Plain Gold Jewellery"
+              src={homeOfferBanner?.img || offerSavingsBanner}
+              alt={homeOfferBanner?.alt || "Up to 20% OFF on Making Charges on Plain Gold Jewellery"}
               loading="lazy"
               className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
           </div>
         </section>
+        )}
 
         {/* Store locator tag */}
+        {homeShowroomBanner?.enabled !== false && (
+        <>
         <div className="text-center pt-10 pb-6 px-4 select-none">
           <h3 className="serif-luxury text-2xl sm:text-3xl font-medium tracking-wide leading-snug text-[#0A2240]">
-            Drop into an HR Jewellers &amp; Sons<br />
-            store near you
+            {homeShowroomBanner?.headingLine1 || 'Drop into an HR Jewellers & Sons'}<br />
+            {homeShowroomBanner?.headingLine2 || 'store near you'}
           </h3>
+          {homeShowroomBanner?.addressLabel && (
+            <p className="text-xs sm:text-sm text-[#5D6B79] font-sans mt-2 font-medium">
+              {homeShowroomBanner.addressLabel}
+            </p>
+          )}
         </div>
 
         {/* Showroom Locator Banner */}
@@ -1123,19 +1135,21 @@ export default function Home({
           <div
             onClick={() => {
               triggerAudio('click');
-              navigateTo('showrooms');
+              navigateTo(homeShowroomBanner?.link || 'showrooms');
             }}
             className="w-full overflow-hidden relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border-y border-solid border-[#DDA0DD]/10 text-center"
           >
             <img
-              src={showroomManifestoBanner}
-              alt="Visit Our Main Branch Bikaner Tilak Nagar Store Finder"
+              src={homeShowroomBanner?.img || showroomManifestoBanner}
+              alt={homeShowroomBanner?.alt || "Visit Our Main Branch Bikaner Tilak Nagar Store Finder"}
               loading="lazy"
               className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
           </div>
         </section>
+        </>
+        )}
 
         {/* ==========================================================
           CRAFTSMANSHIP JOURNEY OUR PROCESS

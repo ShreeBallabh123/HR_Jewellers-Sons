@@ -7,6 +7,7 @@ import { RatesProvider } from './RatesContext';
 import { CartProvider } from './CartContext';
 import { WishlistProvider } from './WishlistContext';
 import { SavingsProvider } from './SavingsContext';
+import { BannersProvider } from './BannersContext';
 
 export default function AppProviders({ children }) {
   return (
@@ -15,13 +16,15 @@ export default function AppProviders({ children }) {
         <AuthProvider>
           <ProductProvider>
             <RatesProvider>
-              <CartProvider>
-                <WishlistProvider>
-                  <SavingsProvider>
-                    {children}
-                  </SavingsProvider>
-                </WishlistProvider>
-              </CartProvider>
+              <BannersProvider>
+                <CartProvider>
+                  <WishlistProvider>
+                    <SavingsProvider>
+                      {children}
+                    </SavingsProvider>
+                  </WishlistProvider>
+                </CartProvider>
+              </BannersProvider>
             </RatesProvider>
           </ProductProvider>
         </AuthProvider>

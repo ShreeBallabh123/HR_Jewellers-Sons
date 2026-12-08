@@ -1,95 +1,86 @@
 import React from 'react';
-
-// Asset Imports
-import offerSavingsBanner from '../assets/1778492620039-BS--MCPG--Offer---Desktop-Responsive----2400-x-778.webp';
-import bannerDiamond50 from '../assets/Gemini_Generated_Image_11boa611boa611bo.png';
-import offerSavings11_1Banner from '../assets/Gemini_Generated_Image_rw2cj3rw2cj3rw2c.png';
-import storefrontLocatorBanner from '../assets/Gemini_Generated_Image_abzyycabzyycabzy.png';
+import { useBanners } from '../hooks/useBanners';
 
 export default function Offers({
   navigateTo,
   changeCategoryTab,
   triggerAudio
 }) {
+  const { banners } = useBanners();
+  const topBanners = (banners?.offersTopBanners || []).filter(b => b.enabled !== false);
+  const savingsBanner = banners?.offersSavingsBanner;
+  const showroomBanner = banners?.offersShowroomBanner;
+
+  const handleBannerClick = (banner) => {
+    triggerAudio('click');
+    if (banner?.tab && changeCategoryTab) {
+      changeCategoryTab(banner.tab);
+    }
+    if (banner?.link) {
+      navigateTo(banner.link);
+    }
+  };
+
   return (
     <div className="bg-[#FCFAFF] text-[#0A2240] min-h-screen pb-16">
 
       {/* TOP ANNOUNCEMENT BANNERS */}
+      {topBanners.length > 0 && (
       <div className="w-full bg-[#031838] border-b border-solid border-[#DDA0DD]/10 py-6 px-4">
         {/* Two Banners Grid */}
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 select-none animate-slide-up text-center">
-          {/* Banner 1: Gold Mine */}
-          <div
-            onClick={() => {
-              triggerAudio('click');
-              navigateTo('savings');
-            }}
-            className="overflow-hidden rounded-2xl relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border border-solid border-white/10 text-center"
-          >
-            <img
-              src={offerSavingsBanner}
-              alt="Gold Mine 11+1 Monthly Installment Plan"
-              loading="lazy"
-              className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-          </div>
-
-          {/* Banner 2: Diamond Making Charges */}
-          <div
-            onClick={() => {
-              triggerAudio('click');
-              changeCategoryTab('Diamond');
-              navigateTo('collections');
-            }}
-            className="overflow-hidden rounded-2xl relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border border-solid border-white/10 text-center"
-          >
-            <img
-              src={bannerDiamond50}
-              alt="Up to 50% Off on Making Charges on Diamond Jewellery"
-              loading="lazy"
-              className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
-          </div>
+          {topBanners.map((banner, idx) => (
+            <div
+              key={banner.id || idx}
+              onClick={() => handleBannerClick(banner)}
+              className="overflow-hidden rounded-2xl relative group cursor-pointer shadow-md hover:shadow-xl transition-all duration-500 border border-solid border-white/10 text-center"
+            >
+              <img
+                src={banner.img}
+                alt={banner.alt || `Offer Banner ${idx + 1}`}
+                loading="lazy"
+                className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.015]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
+            </div>
+          ))}
         </div>
       </div>
+      )}
 
       {/* WHITE AREA BELOW BANNERS */}
       <div className="w-full select-none animate-slide-up bg-white space-y-0 text-center">
         {/* 11+1 GRP Savings Scheme Banner */}
+        {savingsBanner?.enabled !== false && (
         <div
-          onClick={() => {
-            triggerAudio('click');
-            navigateTo('savings');
-          }}
+          onClick={() => handleBannerClick(savingsBanner)}
           className="w-full overflow-hidden relative group cursor-pointer shadow-xs text-center"
         >
           <img
-            src={offerSavings11_1Banner}
-            alt="Gold Mine 11+1 Monthly Installment Plan"
+            src={savingsBanner?.img}
+            alt={savingsBanner?.alt || "Gold Mine 11+1 Monthly Installment Plan"}
             loading="lazy"
             className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.005]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
         </div>
+        )}
 
         {/* HR Jeweller & Sons Storefront Locator Banner */}
+        {showroomBanner?.enabled !== false && (
         <div
-          onClick={() => {
-            triggerAudio('click');
-            navigateTo('showrooms');
-          }}
+          onClick={() => handleBannerClick(showroomBanner)}
           className="w-full overflow-hidden relative group cursor-pointer shadow-xs border-t border-solid border-gray-100 text-center"
         >
           <img
-            src={storefrontLocatorBanner}
-            alt="HR Jeweller & Sons Store Locator"
+            src={showroomBanner?.img}
+            alt={showroomBanner?.alt || "HR Jeweller & Sons Store Locator"}
             loading="lazy"
             className="w-full h-auto block transition-transform duration-700 group-hover:scale-[1.005]"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out pointer-events-none" />
         </div>
+        )}
 
         {/* HR Jeweller & Sons Promise Section */}
         <div className="w-full bg-[#FAF6F8] py-16 lg:py-24 px-6 sm:px-12 md:px-16 lg:px-24 border-t border-solid border-gray-200 select-none text-center">

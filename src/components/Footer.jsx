@@ -1,11 +1,14 @@
 import React from 'react';
 import hrLogo from '../assets/logo_new.png';
+import { useBanners } from '../hooks/useBanners';
 
 export default function Footer({
   navigateTo,
   handleCategoryNav,
   triggerAudio
 }) {
+  const { banners } = useBanners();
+  const dynamicAddress = banners?.homeShowroomBanner?.addressLabel;
   return (
     <footer className="bg-[#12071B] text-white pt-16 pb-10 px-6 md:px-12 relative z-10 font-sans">
       <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.2fr_auto_0.8fr_auto_1fr_auto_1.1fr] gap-x-8 gap-y-12 items-start text-center md:text-left">
@@ -229,9 +232,13 @@ export default function Footer({
                 </svg>
               </div>
               <p className="tracking-wide leading-relaxed font-sans text-white/70">
-                4-D-37, Near Murti Circle,<br />
-                J.N.V. Colony, Bikaner,<br />
-                Rajasthan 334003
+                {dynamicAddress || (
+                  <>
+                    4-D-37, Near Murti Circle,<br />
+                    J.N.V. Colony, Bikaner,<br />
+                    Rajasthan 334003
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -356,13 +363,6 @@ export default function Footer({
             className="hover:text-[#E6C687] transition-colors cursor-pointer border-none bg-transparent text-white/70"
           >
             Privacy Policy
-          </button>
-          <button 
-            onClick={() => { triggerAudio('click'); navigateTo('admin'); }} 
-            className="hover:text-[#E6C687] text-[#E6C687]/70 transition-colors cursor-pointer border-none bg-transparent flex items-center gap-1 font-semibold"
-            title="HR Jewellers Staff & Admin Vault"
-          >
-            <span>🔒</span> Staff Portal
           </button>
         </div>
 

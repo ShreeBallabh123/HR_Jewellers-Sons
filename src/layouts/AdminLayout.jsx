@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CloudinaryQuotaService } from '../services/CloudinaryQuotaService';
 import { 
   AlertTriangle, 
   Check, 
@@ -10,7 +11,8 @@ import {
   ShoppingBag, 
   Users,
   TrendingUp,
-  KeyRound
+  KeyRound,
+  Image as ImageIcon
 } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
@@ -35,6 +37,34 @@ export default function AdminLayout({
   setCrmSearch
 }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [quotaStatus, setQuotaStatus] = useState(null);
+
+  useEffect(() => {
+    CloudinaryQuotaService.refreshFromServer(true).then(setQuotaStatus).catch(() => {});
+    const unsub = CloudinaryQuotaService.subscribe((status) => {
+      setQuotaStatus(status);
+    });
+    const onQuotaEvent = (e) => {
+      const status = e.detail;
+      setQuotaStatus(status);
+      if (status?.isBlocked) {
+        setAdminNotification?.({
+          message: status.blockReason || 'Cloudinary monthly limit reached. Uploads stopped.',
+          type: 'error'
+        });
+      } else if (status?.isWarning) {
+        setAdminNotification?.({
+          message: status.blockReason || `Cloudinary usage at ${status.usedPercent}%. Approaching monthly limit.`,
+          type: 'error'
+        });
+      }
+    };
+    window.addEventListener('hrj:cloudinary-quota', onQuotaEvent);
+    return () => {
+      unsub();
+      window.removeEventListener('hrj:cloudinary-quota', onQuotaEvent);
+    };
+  }, [setAdminNotification]);
 
   return (
     <div className="flex w-full min-h-screen bg-zinc-50 text-zinc-900 overflow-x-hidden">
@@ -71,6 +101,27 @@ export default function AdminLayout({
         />
 
         <main className="flex-1 p-3 sm:p-6 md:p-8 pb-40 md:pb-32 w-full overflow-x-hidden min-w-0">
+          {(quotaStatus?.isBlocked || quotaStatus?.isWarning) && (
+            <div
+              className={`mb-5 p-4 rounded-2xl border border-solid flex items-start gap-3 shadow-xs ${
+                quotaStatus.isBlocked
+                  ? 'bg-red-50 border-red-200 text-red-900'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${quotaStatus.isBlocked ? 'text-red-600' : 'text-amber-600'}`} />
+              <div className="text-xs leading-relaxed">
+                <p className="font-extrabold uppercase tracking-wider mb-0.5">
+                  {quotaStatus.isBlocked
+                    ? 'Cloudinary Monthly Limit Reached — Uploads Paused'
+                    : `Cloudinary Monthly Limit Warning (${quotaStatus.usedPercent}% Used)`}
+                </p>
+                <p className="font-medium opacity-90">
+                  {quotaStatus.blockReason}
+                </p>
+              </div>
+            </div>
+          )}
           {children}
         </main>
 
@@ -80,6 +131,7 @@ export default function AdminLayout({
             { id: 'dashboard', name: 'Overview', icon: LayoutDashboard },
             { id: 'products', name: 'Add Items', icon: Gem },
             { id: 'inventory', name: 'Categories', icon: Boxes },
+            { id: 'banners', name: 'Banners', icon: ImageIcon },
             { id: 'orders', name: 'Orders', icon: ShoppingBag },
             { id: 'customers', name: 'Customers', icon: Users },
             { id: 'pricing', name: 'Gold Rate', icon: TrendingUp },

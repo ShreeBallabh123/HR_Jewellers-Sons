@@ -26,8 +26,7 @@ import BookingForm from '../forms/BookingForm';
 import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 
 // Asset Imports
-import banner1 from '../assets/banner_1.png';
-import banner2 from '../assets/banner_2.webp';
+import { useBanners } from '../hooks/useBanners';
 
 // Product fallback image assets
 import solitariesImg from '../assets/solitaries.png';
@@ -68,7 +67,7 @@ const getProductFallbackImage = (prod) => {
   return ringsImg;
 };
 
-function BannerCarousel({ banners }) {
+function BannerCarousel({ banners, navigateTo }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const len = banners.length;
@@ -77,6 +76,8 @@ function BannerCarousel({ banners }) {
     const t = setInterval(() => setActive(p => (p + 1) % len), 3500);
     return () => clearInterval(t);
   }, [paused, len]);
+  if (len === 0) return null;
+  const activeIdx = active % len;
   return (
     <div
       className="relative w-full overflow-hidden select-none"
@@ -84,16 +85,22 @@ function BannerCarousel({ banners }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {banners.map((src, i) => (
+      {banners.map((item, i) => {
+        const src = typeof item === 'string' ? item : item.img;
+        const alt = typeof item === 'string' ? `Offer Banner ${i + 1}` : (item.alt || `Offer Banner ${i + 1}`);
+        const link = typeof item === 'string' ? '' : item.link;
+        return (
         <img
-          key={i}
+          key={item.id || i}
           src={src}
-          alt={`Offer Banner ${i + 1}`}
-          className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700"
-          style={{ opacity: active === i ? 1 : 0, zIndex: active === i ? 1 : 0 }}
+          alt={alt}
+          onClick={() => { if (link && navigateTo) navigateTo(link); }}
+          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${link ? 'cursor-pointer' : ''}`}
+          style={{ opacity: activeIdx === i ? 1 : 0, zIndex: activeIdx === i ? 1 : 0 }}
           draggable={false}
         />
-      ))}
+        );
+      })}
       {/* Prev */}
       <button
         onClick={() => setActive(p => (p - 1 + len) % len)}
@@ -533,6 +540,7 @@ export default function Collections({
   setGenderFilter: setExternalGenderFilter,
   searchQuery,
   setSearchQuery,
+  navigateTo,
   navigateToPDP,
   triggerAudio: triggerAudioProp,
 }) {
@@ -540,6 +548,8 @@ export default function Collections({
   const { products = [], categories = [], loading: catalogLoading } = useProducts();
   const { wishlistItems = [], toggleWishlist } = useWishlist();
   const { calculatePrice } = useRates();
+  const { banners } = useBanners();
+  const collectionsBanners = (banners?.collectionsBanners || []).filter(b => b.enabled !== false);
 
   // Safe audio helper
   const triggerAudio = (type) => { try { triggerAudioProp?.(type); } catch { /* noop */ } };
@@ -1274,7 +1284,7 @@ export default function Collections({
       <div className={`transition-colors duration-500 min-h-screen pb-32 sm:pb-20 ${isCatalogDark ? 'bg-[#F4ECF9] text-[#4A126D]' : 'bg-[#FCFAFF] text-[#4A126D]'}`}>
 
         {/* Full-width Banner Carousel */}
-        <BannerCarousel banners={[banner1, banner2]} />
+        <BannerCarousel banners={collectionsBanners} navigateTo={navigateTo} />
 
         <div className="max-w-[1600px] mx-auto px-3 sm:px-8 lg:px-12 space-y-4 sm:space-y-8 animate-slide-up pt-4 sm:pt-8">
 

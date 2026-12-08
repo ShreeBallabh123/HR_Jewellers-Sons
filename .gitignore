@@ -34,5 +34,6 @@ src/App.jsx.rebuilt-backup
 scratch/
 upload-client-images.js
 backup_images/
+backup_images_series/
 backup-cloudinary-images.js
 

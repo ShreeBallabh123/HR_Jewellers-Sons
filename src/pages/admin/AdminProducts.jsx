@@ -92,7 +92,10 @@ export default function AdminProducts({
       setImageUploadProgress('Cover Uploaded!');
     } catch (err) {
       console.error(err);
-      setImageUploadProgress('Upload failed.');
+      setImageUploadProgress(err?.isQuotaError ? err.message : 'Upload failed.');
+      if (err?.isQuotaError) {
+        setAdminNotification?.({ message: err.message, type: 'error' });
+      }
     }
   };
 
@@ -129,6 +132,10 @@ export default function AdminProducts({
           }
         } catch (err) {
           console.error(`Failed to upload ${file.name}:`, err);
+          if (err?.isQuotaError) {
+            setSubImagesUploadProgress(err.message);
+            setAdminNotification?.({ message: err.message, type: 'error' });
+          }
           failedCount++;
         } finally {
           completedCount++;

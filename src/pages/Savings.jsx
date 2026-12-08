@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSavings } from '../contexts/SavingsContext';
 import bannerSavings11_1 from '../assets/banner_savings_11_1.webp';
+import { useBanners } from '../hooks/useBanners';
 
 export default function Savings({
   triggerAudio,
@@ -15,6 +16,8 @@ export default function Savings({
   } = useSavings();
 
   const savingsSchemeType = 'Gold Mine';
+  const { banners } = useBanners();
+  const savingsBanner = banners?.savingsBanner;
 
   useEffect(() => {
     setSavingsSchemeType('Gold Mine');
@@ -28,13 +31,15 @@ export default function Savings({
       {/* MOBILE VIEW */}
       <div className="lg:hidden bg-white min-h-screen pb-24 text-[#1B1B1B]">
         {/* FULL WIDTH BANNER */}
+        {savingsBanner?.enabled !== false && (
         <div className="w-full aspect-[2400/778] overflow-hidden bg-[#fdf5ee]">
           <img
-            src={bannerSavings11_1}
-            alt="Gold Mine 11+1 Plan"
+            src={savingsBanner?.img || bannerSavings11_1}
+            alt={savingsBanner?.alt || "Gold Mine 11+1 Plan"}
             className="w-full h-full object-cover object-center"
           />
         </div>
+        )}
 
         {/* QUICK ENROLL CARD (HR Jewellers & Sons Style) */}
         <div className="w-full bg-[#FCFAFF] py-6 px-4">
@@ -423,13 +428,15 @@ export default function Savings({
       {/* DESKTOP VIEW */}
       <div className="hidden lg:block bg-white min-h-screen">
         {/* 1. FULL WIDTH BANNER */}
+        {savingsBanner?.enabled !== false && (
         <div className="w-full aspect-[2400/778] overflow-hidden bg-[#fdf5ee]">
           <img
-            src={bannerSavings11_1}
-            alt="Gold Mine 11+1 Monthly Installment Plan"
+            src={savingsBanner?.img || bannerSavings11_1}
+            alt={savingsBanner?.alt || "Gold Mine 11+1 Monthly Installment Plan"}
             className="w-full h-full object-cover object-center"
           />
         </div>
+        )}
 
         {/* 2. QUICK ENROLL STRIP */}
         <div className="w-full border-b border-gray-100 bg-white">
