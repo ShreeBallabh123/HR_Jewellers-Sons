@@ -478,7 +478,7 @@ export default function Home({
           </section>
 
           {/* CUSTOM DESIGN BUTTON */}
-          <div className="w-full flex justify-center py-8">
+          <div className="w-full flex flex-col items-center justify-center pt-8 pb-6 gap-5">
             <button
               onClick={() => { triggerAudio('shimmer'); setCustomDesignOpen(true); }}
               id="custom-design-cta"
@@ -497,6 +497,32 @@ export default function Home({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
               </svg>
             </button>
+
+            {/* Quick Audience & Collection Filter Buttons */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5 px-4 max-w-4xl mx-auto">
+              {[
+                { label: 'Collections', tab: 'Collections', gender: 'all' },
+                { label: 'For Men', tab: 'Collections', gender: 'men' },
+                { label: 'For Women', tab: 'Collections', gender: 'women' },
+                { label: 'For Kids', tab: 'Kids Jewellery', gender: 'all' },
+                { label: 'For Gifting', tab: 'Gifting', gender: 'all' },
+              ].map((btn) => (
+                <button
+                  key={btn.label}
+                  onClick={() => {
+                    triggerAudio('click');
+                    if (typeof setMetalFilter === 'function') setMetalFilter('all');
+                    if (typeof setMaxPriceFilter === 'function') setMaxPriceFilter(100000000);
+                    if (typeof setGenderFilter === 'function') setGenderFilter(btn.gender);
+                    if (typeof changeCategoryTab === 'function') changeCategoryTab(btn.tab);
+                    navigateTo('collections');
+                  }}
+                  className="px-5 py-2.5 rounded-full bg-white hover:bg-[#0A2240] text-[#0A2240] hover:text-[#E6C687] border border-solid border-[#C8960C]/35 hover:border-[#0A2240] font-sans text-[11px] sm:text-xs font-bold uppercase tracking-[0.14em] shadow-xs hover:shadow-md transition-all duration-300 cursor-pointer active:scale-95"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

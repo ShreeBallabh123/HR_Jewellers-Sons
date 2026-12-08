@@ -856,6 +856,22 @@ export default function Collections({
         if (tab === 'diamond' || tab === 'diamonds' || tab === 'diamond jewellery') {
           return isProductDiamond(p);
         }
+        if (tab === 'gifting' || tab === 'gifts' || tab === 'for gifting') {
+          const occasion = String(p.occasion || '').toLowerCase();
+          const cat = String(p.category || '').toLowerCase();
+          const subCat = String(p.subCategory || '').toLowerCase();
+          const name = String(p.name || '').toLowerCase();
+          const badge = String(p.badge || '').toLowerCase();
+          const desc = String(p.desc || p.description || '').toLowerCase();
+          return (
+            occasion.includes('gift') ||
+            cat.includes('gift') ||
+            subCat.includes('gift') ||
+            name.includes('gift') ||
+            badge.includes('gift') ||
+            desc.includes('gift')
+          );
+        }
 
         const cat = String(p.category || '').toLowerCase();
         const subCat = String(p.subCategory || '').toLowerCase();
