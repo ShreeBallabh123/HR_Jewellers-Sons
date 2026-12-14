@@ -1602,6 +1602,34 @@ export default function Collections({
                 </div>
               </div>
 
+              {/* Mobile Metal Type Quick Filter Bar (below Showing count) */}
+              <div className="lg:hidden w-full overflow-x-auto no-scrollbar pb-1">
+                <div className="flex items-center gap-2 min-w-max">
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-gray-500 pr-1">Metal:</span>
+                  {metalTypeOptions.map((opt) => {
+                    const isActive = metalFilter === opt.id;
+                    return (
+                      <button
+                        key={`mobile-bar-${opt.id}`}
+                        onClick={() => {
+                          triggerAudio('click');
+                          handleSetMetalFilter(opt.id);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-extrabold tracking-wide border transition-all duration-200 cursor-pointer whitespace-nowrap shadow-xs active:scale-95"
+                        style={{
+                          borderColor: isActive ? opt.border : '#E5E7EB',
+                          background: isActive ? opt.bg : '#FFFFFF',
+                          color: isActive ? opt.text : '#4B5563'
+                        }}
+                      >
+                        <span className="w-3.5 h-3.5 flex items-center justify-center shrink-0">{opt.icon}</span>
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Active Filter Badges / Chips Bar */}
               {hasActiveFilters && (
                 <div className="bg-white/80 border border-[#DDA0DD]/20 rounded-xl sm:rounded-2xl px-3 sm:px-4 py-2 flex flex-wrap items-center gap-2 text-left">
