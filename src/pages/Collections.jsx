@@ -229,29 +229,40 @@ function isProductEarring(p) {
 }
 
 function isProductRing(p) {
-  const cat = String(p.category || '').toLowerCase();
-  const subCat = String(p.subCategory || '').toLowerCase();
-  const catType = String(p.categoryType || '').toLowerCase();
+  const cat = String(p.category || '').toLowerCase().trim();
+  const subCat = String(p.subCategory || '').toLowerCase().trim();
+  const catType = String(p.categoryType || '').toLowerCase().trim();
   const name = String(p.name || '').toLowerCase();
 
-  // Guard against earrings with "ring" in word
-  if (cat.includes('earring') || subCat.includes('earring') || isProductEarring(p)) {
-    return false;
-  }
-  if (cat.includes('nose') || name.includes('nose') || name.includes('nath')) {
-    return false;
-  }
-
+  // Explicit ring category match first
   if (cat === 'rings' || cat === 'ring' || subCat === 'rings' || subCat === 'ring' || catType === 'rings' || catType === 'ring') {
     return true;
   }
 
+  // Guard against other explicit non-ring categories (bracelets, bangles, earrings, necklaces, etc.)
+  const nonRingCategoryKeywords = [
+    'earring', 'nose', 'bracelet', 'bangle', 'kada', 'anklet',
+    'necklace', 'chain', 'pendant', 'mangalsutra', 'accessor', 'brooch', 'coin', 'silver-article'
+  ];
+  if (
+    nonRingCategoryKeywords.some((kw) => cat.includes(kw) || subCat.includes(kw)) ||
+    isProductEarring(p) ||
+    name.includes('nose') ||
+    name.includes('nath') ||
+    name.includes('bracelet') ||
+    name.includes('bangle') ||
+    name.includes('kada') ||
+    name.includes('anklet') ||
+    name.includes('payal')
+  ) {
+    return false;
+  }
+
+  // Use word boundaries so "spring", "string", "sparkling", "glittering" don't falsely match "ring"
   return (
-    name.includes('ring') ||
-    name.includes('anguthi') ||
-    name.includes('band') ||
-    name.includes('solitaire ring') ||
-    name.includes('cocktail ring')
+    /\bring(s)?\b/.test(name) ||
+    /\banguthi\b/.test(name) ||
+    /\bband(s)?\b/.test(name)
   );
 }
 
@@ -833,55 +844,41 @@ export default function Collections({
       });
     }
 
-    // 2. Category Filter (Clean, Exact, Non-Leaking)
+    // 2. Category Filter — strictly match by Product's Category Portfolio (p.category) first
     if (activeCategoryTab && activeCategoryTab !== 'Collections' && activeCategoryTab !== 'all') {
       const tab = activeCategoryTab.toLowerCase().trim();
+      const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normTab = norm(tab);
+
+      // Find matching Firestore Category Portfolio doc (if any)
+      const matchedCatDoc = (categories || []).find(
+        (c) => norm(c.name) === normTab || norm(c.id) === normTab || norm(c.docId) === normTab
+      );
+
       result = result.filter(p => {
+        const prodCatRaw = String(p.category || '').trim();
+        const prodCatNorm = norm(prodCatRaw);
+        const prodSubNorm = norm(p.subCategory);
+
+        // Special cross-category virtual collections (metal / stone / occasion / audience)
         if (tab === 'silver' || tab === 'silver collection') {
           return isProductSilver(p);
         }
         if (tab === 'silver-earrings' || tab === 'silver earrings') {
-          return isProductSilver(p) && isProductEarring(p);
-        }
-        if (tab === 'earrings' || tab === 'earring') {
-          return isProductEarring(p);
-        }
-        if (tab === 'rings' || tab === 'ring') {
-          return isProductRing(p);
-        }
-        if (tab === 'necklaces' || tab === 'necklace' || tab === 'chains' || tab === 'chain') {
-          return isProductNecklaceOrChain(p);
-        }
-        if (tab === 'pendants' || tab === 'pendant') {
-          return isProductPendant(p);
-        }
-        if (tab === 'bracelets' || tab === 'bracelet') {
-          return isProductBracelet(p);
-        }
-        if (tab === 'bangles' || tab === 'bangle') {
-          return isProductBangle(p);
-        }
-        if (tab === 'mangalsutra' || tab === 'mangalsutras') {
-          return isProductMangalsutra(p);
-        }
-        if (tab === 'anklets' || tab === 'anklet') {
-          return isProductAnklet(p);
-        }
-        if (tab === 'nose pins' || tab === 'nose pin' || tab === 'nosepins') {
-          return isProductNosePin(p);
-        }
-        if (tab === 'solitaires' || tab === 'solitaire') {
-          return isProductSolitaire(p);
-        }
-        if (tab === 'kids jewellery' || tab === 'kids') {
-          return isProductKids(p);
+          return isProductSilver(p) && (prodCatNorm.includes('earring') || (!prodCatRaw && isProductEarring(p)));
         }
         if (tab === 'diamond' || tab === 'diamonds' || tab === 'diamond jewellery') {
           return isProductDiamond(p);
         }
+        if (tab === 'solitaires' || tab === 'solitaire') {
+          return prodCatNorm === 'solitaires' || prodCatNorm === 'solitaire' || isProductSolitaire(p);
+        }
+        if (tab === 'kids jewellery' || tab === 'kids') {
+          return prodCatNorm.includes('kid') || isProductKids(p);
+        }
         if (tab === 'gifting' || tab === 'gifts' || tab === 'for gifting') {
           const occasion = String(p.occasion || '').toLowerCase();
-          const cat = String(p.category || '').toLowerCase();
+          const cat = prodCatRaw.toLowerCase();
           const subCat = String(p.subCategory || '').toLowerCase();
           const name = String(p.name || '').toLowerCase();
           const badge = String(p.badge || '').toLowerCase();
@@ -896,36 +893,46 @@ export default function Collections({
           );
         }
 
-        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const normTab = norm(tab);
-        const cat = String(p.category || '').toLowerCase();
-        const subCat = String(p.subCategory || '').toLowerCase();
-        const name = String(p.name || '').toLowerCase();
-        const normProdCat = norm(p.category);
-        const normProdSub = norm(p.subCategory);
-        const normProdName = norm(p.name);
-
-        // Match against Firestore category doc (e.g. "Accessories- Jewellery" <-> "accessories--jewellery")
-        const matchedCatDoc = (categories || []).find(
-          (c) => norm(c.name) === normTab || norm(c.id) === normTab || norm(c.docId) === normTab
-        );
-        if (matchedCatDoc) {
-          const mId = norm(matchedCatDoc.id || matchedCatDoc.docId);
-          const mName = norm(matchedCatDoc.name);
-          if (
-            (mId && (normProdCat === mId || normProdSub === mId)) ||
-            (mName && (normProdCat === mName || normProdSub === mName))
-          ) {
-            return true;
+        // Strict Category Portfolio matching when product has a Category Portfolio assigned
+        if (prodCatNorm) {
+          if (matchedCatDoc) {
+            const mId = norm(matchedCatDoc.id || matchedCatDoc.docId);
+            const mName = norm(matchedCatDoc.name);
+            if (prodCatNorm === mId || prodCatNorm === mName || prodSubNorm === mId || prodSubNorm === mName) {
+              return true;
+            }
           }
+
+          // Singular/plural & combined tab matching against Category Portfolio only
+          if (tab === 'earrings' || tab === 'earring') return prodCatNorm === 'earrings' || prodCatNorm === 'earring';
+          if (tab === 'rings' || tab === 'ring') return prodCatNorm === 'rings' || prodCatNorm === 'ring';
+          if (tab === 'necklaces' || tab === 'necklace') {
+            return prodCatNorm === 'necklaces' || prodCatNorm === 'necklace' || prodCatNorm === 'chains' || prodCatNorm === 'chain';
+          }
+          if (tab === 'chains' || tab === 'chain') return prodCatNorm === 'chains' || prodCatNorm === 'chain';
+          if (tab === 'pendants' || tab === 'pendant') return prodCatNorm === 'pendants' || prodCatNorm === 'pendant';
+          if (tab === 'bracelets' || tab === 'bracelet') return prodCatNorm === 'bracelets' || prodCatNorm === 'bracelet';
+          if (tab === 'bangles' || tab === 'bangle') return prodCatNorm === 'bangles' || prodCatNorm === 'bangle';
+          if (tab === 'kada') return prodCatNorm === 'kada' || prodCatNorm === 'kadas';
+          if (tab === 'mangalsutra' || tab === 'mangalsutras') return prodCatNorm === 'mangalsutras' || prodCatNorm === 'mangalsutra';
+          if (tab === 'anklets' || tab === 'anklet') return prodCatNorm === 'anklets' || prodCatNorm === 'anklet';
+          if (tab === 'nose pins' || tab === 'nose pin' || tab === 'nosepins') return prodCatNorm.includes('nose');
+
+          return prodCatNorm === normTab || prodSubNorm === normTab;
         }
 
-        return (
-          cat.includes(tab) ||
-          subCat.includes(tab) ||
-          name.includes(tab) ||
-          (normTab && (normProdCat.includes(normTab) || normProdSub.includes(normTab) || normProdName.includes(normTab)))
-        );
+        // Fallback only for legacy products without p.category
+        if (tab === 'earrings' || tab === 'earring') return isProductEarring(p);
+        if (tab === 'rings' || tab === 'ring') return isProductRing(p);
+        if (tab === 'necklaces' || tab === 'necklace' || tab === 'chains' || tab === 'chain') return isProductNecklaceOrChain(p);
+        if (tab === 'pendants' || tab === 'pendant') return isProductPendant(p);
+        if (tab === 'bracelets' || tab === 'bracelet') return isProductBracelet(p);
+        if (tab === 'bangles' || tab === 'bangle') return isProductBangle(p);
+        if (tab === 'mangalsutra' || tab === 'mangalsutras') return isProductMangalsutra(p);
+        if (tab === 'anklets' || tab === 'anklet') return isProductAnklet(p);
+        if (tab === 'nose pins' || tab === 'nose pin' || tab === 'nosepins') return isProductNosePin(p);
+
+        return String(p.name || '').toLowerCase().includes(tab);
       });
     }
 
