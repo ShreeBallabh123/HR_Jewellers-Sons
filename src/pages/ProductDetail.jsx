@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Gem, Scale, Ruler, Copy } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Gem, Scale, Ruler, Copy, ZoomIn, ZoomOut, Maximize2, RotateCcw, X } from 'lucide-react';
 import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../hooks/useCart';
 import { useRates } from '../hooks/useRates';
@@ -141,7 +141,7 @@ export default function ProductDetail({
     publishedAt,
     calculatePrice
   } = useRates();
-  const { products = [], loading: productsLoading } = useProducts();
+  const { products = [], categories = [], loading: productsLoading } = useProducts();
   const { setMonthlySavingsInput, setSavingsSchemeType } = useSavings();
 
   // Safe audio helper
@@ -159,8 +159,14 @@ export default function ProductDetail({
 
   // Local Gallery State
   const [detailActiveImg, setDetailActiveImg] = useState(detailProduct?.img || null);
-  const [pdpHovered, setPdpHovered] = useState(false);
-  const [pdpZoomStyle, setPdpZoomStyle] = useState({ transformOrigin: 'center center', transform: 'scale(1)' });
+  const [zoomScale, setZoomScale] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const galleryStageRef = useRef(null);
+  const panStartRef = useRef({ x: 0, y: 0, originX: 0, originY: 0, moved: false });
+  const pinchStartRef = useRef({ dist: 0, scale: 1 });
+  const lastTapRef = useRef(0);
 
   // Customization & Size States
   const [pdpCustomizeOpen, setPdpCustomizeOpen] = useState(true);
@@ -256,12 +262,12 @@ export default function ProductDetail({
 
   const computedPrices = detailProduct && typeof calculatePrice === 'function'
     ? calculatePrice({
-        ...detailProduct,
-        metal: isSilver ? 'Silver' : isPlatinum ? 'Platinum' : (detailProduct.metal || 'Gold'),
-        carat: isDynamicMode ? activePurity : (detailProduct.carat || detailProduct.metalPurity || activePurity),
-        goldPurity: isDynamicMode && !isSilver && !isPlatinum ? activePurity : detailProduct.goldPurity,
-        silverPurity: isDynamicMode && isSilver ? activePurity : detailProduct.silverPurity,
-      })
+      ...detailProduct,
+      metal: isSilver ? 'Silver' : isPlatinum ? 'Platinum' : (detailProduct.metal || 'Gold'),
+      carat: isDynamicMode ? activePurity : (detailProduct.carat || detailProduct.metalPurity || activePurity),
+      goldPurity: isDynamicMode && !isSilver && !isPlatinum ? activePurity : detailProduct.goldPurity,
+      silverPurity: isDynamicMode && isSilver ? activePurity : detailProduct.silverPurity,
+    })
     : null;
 
   const computedProductPrice = computedPrices
@@ -310,8 +316,8 @@ export default function ProductDetail({
       const ringList = Array.isArray(detailProduct.ringSizes) && detailProduct.ringSizes.length > 0
         ? detailProduct.ringSizes
         : typeof detailProduct.ringSizes === 'string' && detailProduct.ringSizes.trim()
-        ? detailProduct.ringSizes.split(',').map(s => s.trim()).filter(Boolean)
-        : null;
+          ? detailProduct.ringSizes.split(',').map(s => s.trim()).filter(Boolean)
+          : null;
       if (ringList && ringList.length > 0) {
         setSelectedRingSize(ringList[0]);
       } else {
@@ -322,8 +328,8 @@ export default function ProductDetail({
       const bangleList = Array.isArray(detailProduct.bangleSizes) && detailProduct.bangleSizes.length > 0
         ? detailProduct.bangleSizes
         : typeof detailProduct.bangleSizes === 'string' && detailProduct.bangleSizes.trim()
-        ? detailProduct.bangleSizes.split(',').map(s => s.trim()).filter(Boolean)
-        : null;
+          ? detailProduct.bangleSizes.split(',').map(s => s.trim()).filter(Boolean)
+          : null;
       if (bangleList && bangleList.length > 0) {
         setSelectedBangleSize(bangleList[0]);
       } else {
@@ -334,8 +340,8 @@ export default function ProductDetail({
       const chainList = Array.isArray(detailProduct.chainSizes) && detailProduct.chainSizes.length > 0
         ? detailProduct.chainSizes
         : typeof detailProduct.chainSizes === 'string' && detailProduct.chainSizes.trim()
-        ? detailProduct.chainSizes.split(',').map(s => s.trim()).filter(Boolean)
-        : null;
+          ? detailProduct.chainSizes.split(',').map(s => s.trim()).filter(Boolean)
+          : null;
       if (chainList && chainList.length > 0) {
         setSelectedChainSize(chainList[0]);
       } else {
@@ -362,13 +368,13 @@ export default function ProductDetail({
     : -1;
 
   useEffect(() => {
-    if (pdpHovered || pdpMediaList.length <= 1) return;
+    if (zoomScale > 1 || lightboxOpen || isPanning || pdpMediaList.length <= 1) return;
     const timer = setTimeout(() => {
       const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % pdpMediaList.length;
       setDetailActiveImg(pdpMediaList[nextIdx]);
     }, 5000);
     return () => clearTimeout(timer);
-  }, [detailActiveImg, pdpHovered, pdpMediaList.length, currentIdx]);
+  }, [detailActiveImg, zoomScale, lightboxOpen, isPanning, pdpMediaList.length, currentIdx]);
 
   // Graceful fallback — products still loading
   if (productsLoading && !detailProduct) {
@@ -457,26 +463,161 @@ export default function ProductDetail({
     return Number(price).toLocaleString('en-IN');
   };
 
-  const [manualZoomScale, setManualZoomScale] = useState(1);
-
-  const handleZoomMouseMove = (e) => {
-    setPdpHovered(true);
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - left) / width) * 100;
-    const y = ((e.clientY - top) / height) * 100;
-    setPdpZoomStyle({
-      transformOrigin: `${x}% ${y}%`,
-      transform: 'scale(2.2)',
-    });
+  const resetZoom = () => {
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
+    setIsPanning(false);
   };
 
-  const handleZoomMouseLeave = () => {
-    setPdpHovered(false);
-    setPdpZoomStyle({
-      transformOrigin: 'center center',
-      transform: 'scale(1)',
-    });
+  // Reset zoom & pan whenever active media changes
+  useEffect(() => {
+    resetZoom();
+  }, [detailActiveImg, detailProduct?.id]);
+
+  // Close lightbox on Escape
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen]);
+
+  const clampPan = (x, y, scale) => {
+    if (scale <= 1 || !galleryStageRef.current) return { x: 0, y: 0 };
+    const rect = galleryStageRef.current.getBoundingClientRect();
+    const maxX = ((scale - 1) * rect.width) / 2;
+    const maxY = ((scale - 1) * rect.height) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y))
+    };
   };
+
+  const applyZoom = (nextScale) => {
+    const clamped = Math.max(1, Math.min(4, Number(nextScale.toFixed(2))));
+    setZoomScale(clamped);
+    if (clamped <= 1) {
+      setPanOffset({ x: 0, y: 0 });
+    } else {
+      setPanOffset((prev) => clampPan(prev.x, prev.y, clamped));
+    }
+  };
+
+  const handleStagePointerDown = (e) => {
+    if (e.pointerType === 'touch') return; // handled by touch handlers for pinch support
+    if (e.button !== 0) return;
+    panStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      originX: panOffset.x,
+      originY: panOffset.y,
+      moved: false
+    };
+    if (zoomScale > 1) {
+      setIsPanning(true);
+    }
+  };
+
+  const handleStagePointerMove = (e) => {
+    if (e.pointerType === 'touch') return;
+    if (!isPanning || zoomScale <= 1) return;
+    const dx = e.clientX - panStartRef.current.x;
+    const dy = e.clientY - panStartRef.current.y;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+      panStartRef.current.moved = true;
+    }
+    setPanOffset(clampPan(panStartRef.current.originX + dx, panStartRef.current.originY + dy, zoomScale));
+  };
+
+  const handleStagePointerUp = (e) => {
+    if (e.pointerType === 'touch') return;
+    const wasMoved = panStartRef.current.moved;
+    setIsPanning(false);
+    if (!wasMoved && e.target === e.currentTarget.querySelector('img') || (!wasMoved && !e.target.closest('button'))) {
+      if (zoomScale === 1) {
+        applyZoom(2.2);
+      }
+    }
+  };
+
+  const handleStageDoubleClick = (e) => {
+    if (e.target.closest('button')) return;
+    if (zoomScale > 1) {
+      resetZoom();
+    } else {
+      applyZoom(2.5);
+    }
+  };
+
+  const getTouchDistance = (touches) => {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  };
+
+  const handleStageTouchStart = (e) => {
+    if (e.target.closest('button')) return;
+    if (e.touches.length === 2) {
+      pinchStartRef.current = {
+        dist: getTouchDistance(e.touches),
+        scale: zoomScale
+      };
+      setIsPanning(false);
+    } else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        e.preventDefault();
+        if (zoomScale > 1) {
+          resetZoom();
+        } else {
+          applyZoom(2.25);
+        }
+        lastTapRef.current = 0;
+        return;
+      }
+      lastTapRef.current = now;
+      if (zoomScale > 1) {
+        panStartRef.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          originX: panOffset.x,
+          originY: panOffset.y,
+          moved: false
+        };
+        setIsPanning(true);
+      }
+    }
+  };
+
+  const handleStageTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchStartRef.current.dist > 0) {
+      e.preventDefault();
+      const dist = getTouchDistance(e.touches);
+      const nextScale = pinchStartRef.current.scale * (dist / pinchStartRef.current.dist);
+      applyZoom(nextScale);
+    } else if (e.touches.length === 1 && isPanning && zoomScale > 1) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - panStartRef.current.x;
+      const dy = e.touches[0].clientY - panStartRef.current.y;
+      setPanOffset(clampPan(panStartRef.current.originX + dx, panStartRef.current.originY + dy, zoomScale));
+    }
+  };
+
+  const handleStageTouchEnd = () => {
+    setIsPanning(false);
+    pinchStartRef.current.dist = 0;
+  };
+
+  const resolvedCategoryName = (() => {
+    const rawCat = detailProduct?.category || '';
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const matched = categories.find(
+      (c) => c.id === rawCat || norm(c.id) === norm(rawCat) || norm(c.name) === norm(rawCat)
+    );
+    return matched?.name || rawCat || 'JEWELLERY';
+  })();
 
   return (
     <div className="bg-white text-[#181818] min-h-screen pb-24 relative font-sans">
@@ -486,7 +627,7 @@ export default function ProductDetail({
         <nav className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.2em] text-[#888888] uppercase font-sans text-left pb-4 select-none font-medium">
           <button onClick={() => navigateTo('home')} className="hover:text-[#B8893C] transition-colors duration-300 bg-transparent border-none cursor-pointer">HOME</button>
           <span className="text-[#E7DED2]">·</span>
-          <button onClick={() => handleCategoryNav(detailProduct.category)} className="hover:text-[#B8893C] transition-colors duration-300 bg-transparent border-none cursor-pointer">{(detailProduct.category || 'JEWELLERY').toUpperCase()}</button>
+          <button onClick={() => handleCategoryNav(resolvedCategoryName)} className="hover:text-[#B8893C] transition-colors duration-300 bg-transparent border-none cursor-pointer">{resolvedCategoryName.toUpperCase()}</button>
           <span className="text-[#E7DED2]">·</span>
           <span className="text-[#181818] font-semibold">{detailProduct.name.toUpperCase()}</span>
         </nav>
@@ -499,9 +640,18 @@ export default function ProductDetail({
 
             {/* Hero Display Card */}
             <div
-              className="relative bg-white flex items-start justify-center p-0 w-full aspect-square lg:aspect-auto lg:h-[550px] overflow-hidden group cursor-zoom-in transition-all duration-500"
-              onMouseMove={handleZoomMouseMove}
-              onMouseLeave={handleZoomMouseLeave}
+              ref={galleryStageRef}
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={() => setIsPanning(false)}
+              onDoubleClick={handleStageDoubleClick}
+              onTouchStart={handleStageTouchStart}
+              onTouchMove={handleStageTouchMove}
+              onTouchEnd={handleStageTouchEnd}
+              style={{ touchAction: zoomScale > 1 ? 'none' : 'pan-y' }}
+              className={`relative bg-white flex items-center justify-center p-0 w-full aspect-square lg:aspect-auto lg:h-[550px] overflow-hidden group select-none transition-all duration-300 ${zoomScale > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
+                }`}
             >
               {/* Left manual swipe arrow */}
               {pdpMediaList.length > 1 && (
@@ -573,53 +723,105 @@ export default function ProductDetail({
               ) : (
                 <>
                   <img
-                    src={getOptimizedImageUrl(detailActiveImg || detailProduct.img, { width: 900 })}
+                    src={getOptimizedImageUrl(detailActiveImg || detailProduct.img, { width: 1200 })}
                     alt={detailProduct.name}
+                    draggable={false}
                     onError={(e) => {
                       const fallback = getProductFallbackImage(detailProduct);
                       if (e.currentTarget.src !== fallback) {
                         e.currentTarget.src = fallback;
                       }
                     }}
-                    className="w-full h-full object-contain pointer-events-none transition-all duration-300 mix-blend-multiply"
+                    className="w-full h-full object-contain pointer-events-none select-none mix-blend-multiply"
                     style={{
-                      transformOrigin: pdpHovered ? pdpZoomStyle.transformOrigin : 'center center',
-                      transform: pdpHovered ? pdpZoomStyle.transform : `scale(${manualZoomScale})`,
-                      transition: 'transform 0.15s ease-out, transform-origin 0.15s ease-out',
+                      transformOrigin: 'center center',
+                      transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
+                      transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
                       filter: 'brightness(1.06) contrast(1.04)',
                     }}
                   />
 
-                  {/* Floating Zoom Controls for Mobile & Desktop */}
-                  <div className="absolute bottom-4 right-4 z-30 flex items-center gap-1 bg-white/90 backdrop-blur-md px-2 py-1 rounded-full border border-solid border-zinc-200/60 shadow-[0_2px_10px_rgba(0,0,0,0.06)] select-none">
+                  {/* Helper hint when at 1x */}
+                  {zoomScale === 1 && (
+                    <div className="hidden sm:flex items-center gap-1.5 absolute bottom-4 left-4 z-20 px-3 py-1.5 rounded-full bg-white/85 backdrop-blur-md border border-solid border-zinc-200/70 text-[10px] font-semibold text-zinc-600 pointer-events-none shadow-xs">
+                      <ZoomIn className="w-3.5 h-3.5 text-[#B8893C]" />
+                      <span>Click or Double-Tap to Zoom</span>
+                    </div>
+                  )}
+
+                  {/* Floating Modern Zoom Controls for Mobile & Desktop */}
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute bottom-4 right-4 z-30 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2 py-1 rounded-full border border-solid border-zinc-200/80 shadow-[0_4px_16px_rgba(0,0,0,0.08)] select-none"
+                  >
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         triggerAudio('click');
-                        setManualZoomScale(prev => Math.max(1, prev - 0.5));
+                        applyZoom(zoomScale - 0.5);
                       }}
-                      disabled={manualZoomScale <= 1}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-800 border-none cursor-pointer font-bold text-base transition-colors"
+                      disabled={zoomScale <= 1}
+                      className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-800 border-none cursor-pointer transition-colors"
                       title="Zoom Out"
+                      aria-label="Zoom Out"
                     >
-                      −
+                      <ZoomOut className="w-3.5 h-3.5" />
                     </button>
-                    <span className="text-[10px] font-bold text-zinc-700 w-10 text-center font-sans tracking-tight">
-                      {Math.round(manualZoomScale * 100)}%
-                    </span>
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         triggerAudio('click');
-                        setManualZoomScale(prev => Math.min(3, prev + 0.5));
+                        resetZoom();
                       }}
-                      disabled={manualZoomScale >= 3}
-                      className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-800 border-none cursor-pointer font-bold text-base transition-colors"
-                      title="Zoom In"
+                      className="text-[10px] font-bold text-zinc-700 px-1.5 min-w-[42px] text-center font-sans tracking-tight bg-transparent border-none cursor-pointer hover:text-[#B8893C]"
+                      title={zoomScale > 1 ? 'Click to Reset Zoom' : 'Current Zoom'}
                     >
-                      +
+                      {Math.round(zoomScale * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerAudio('click');
+                        applyZoom(zoomScale + 0.5);
+                      }}
+                      disabled={zoomScale >= 4}
+                      className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-800 border-none cursor-pointer transition-colors"
+                      title="Zoom In"
+                      aria-label="Zoom In"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                    {zoomScale > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          triggerAudio('click');
+                          resetZoom();
+                        }}
+                        className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 text-zinc-600 hover:text-[#B8893C] border-none cursor-pointer transition-colors"
+                        title="Reset Zoom"
+                        aria-label="Reset Zoom"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <div className="w-[1px] h-4 bg-zinc-200 mx-0.5" />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        triggerAudio('click');
+                        setLightboxOpen(true);
+                      }}
+                      className="w-7 h-7 flex items-center justify-center rounded-full bg-transparent hover:bg-zinc-100 text-zinc-700 hover:text-[#B8893C] border-none cursor-pointer transition-colors"
+                      title="Fullscreen View"
+                      aria-label="Fullscreen View"
+                    >
+                      <Maximize2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </>
@@ -719,22 +921,22 @@ export default function ProductDetail({
               <p className="text-[10px] text-[#888888] tracking-wider font-light uppercase">MRP inclusive of all taxes &amp; delivery insurance</p>
 
               {/* Today's Metal Rate Notice - Only shown for live dynamic gold/platinum items, hidden for silver & fixed price items */}
-              {(detailProduct?.priceCalculationMode === 'dynamic' || (computedPrices?.isLive && detailProduct?.priceCalculationMode !== 'manual')) && 
-                !(detailProduct?.category || '').toLowerCase().includes('article') && 
+              {(detailProduct?.priceCalculationMode === 'dynamic' || (computedPrices?.isLive && detailProduct?.priceCalculationMode !== 'manual')) &&
+                !(detailProduct?.category || '').toLowerCase().includes('article') &&
                 !isSilver && (
-                <div className="bg-[#FAF8F6] border border-solid border-[#E7DED2]/60 rounded-xl p-3.5 space-y-1.5 max-w-sm text-left">
-                  <div className="flex justify-between items-center text-[10px] font-extrabold uppercase tracking-wider text-[#8A6623]">
-                    <span>{activeRateLabel}</span>
-                    <span className="text-[#C8A646]">₹{activeRatePerGram.toLocaleString('en-IN')} / g</span>
-                  </div>
-                  {(publishedAt || lastUpdated) && (
-                    <div className="flex justify-between items-center text-[8.5px] text-zinc-400 font-bold uppercase tracking-widest">
-                      <span>Last Updated</span>
-                      <span>{formatDateSafe(publishedAt || lastUpdated)}</span>
+                  <div className="bg-[#FAF8F6] border border-solid border-[#E7DED2]/60 rounded-xl p-3.5 space-y-1.5 max-w-sm text-left">
+                    <div className="flex justify-between items-center text-[10px] font-extrabold uppercase tracking-wider text-[#8A6623]">
+                      <span>{activeRateLabel}</span>
+                      <span className="text-[#C8A646]">₹{activeRatePerGram.toLocaleString('en-IN')} / g</span>
                     </div>
-                  )}
-                </div>
-              )}
+                    {(publishedAt || lastUpdated) && (
+                      <div className="flex justify-between items-center text-[8.5px] text-zinc-400 font-bold uppercase tracking-widest">
+                        <span>Last Updated</span>
+                        <span>{formatDateSafe(publishedAt || lastUpdated)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* EMI Information */}
               <p className="text-xs text-[#5E5E5E] font-light leading-relaxed">
@@ -834,8 +1036,8 @@ export default function ProductDetail({
                             (Array.isArray(detailProduct?.chainSizes) && detailProduct.chainSizes.length > 0
                               ? detailProduct.chainSizes
                               : typeof detailProduct?.chainSizes === 'string' && detailProduct.chainSizes.trim()
-                              ? detailProduct.chainSizes.split(',').map(s => s.trim()).filter(Boolean)
-                              : ['12"', '14"', '16"', '18"', '20"', '22"', '24"', '26"', '28"', '30"', '32"', '34"', '36"']
+                                ? detailProduct.chainSizes.split(',').map(s => s.trim()).filter(Boolean)
+                                : ['12"', '14"', '16"', '18"', '20"', '22"', '24"', '26"', '28"', '30"', '32"', '34"', '36"']
                             )
                           ).map((sz) => (
                             <option key={sz} value={sz}>{sz} Length</option>
@@ -845,8 +1047,8 @@ export default function ProductDetail({
                             (Array.isArray(detailProduct?.bangleSizes) && detailProduct.bangleSizes.length > 0
                               ? detailProduct.bangleSizes
                               : typeof detailProduct?.bangleSizes === 'string' && detailProduct.bangleSizes.trim()
-                              ? detailProduct.bangleSizes.split(',').map(s => s.trim()).filter(Boolean)
-                              : ['1-2', '1-4', '1-6', '1-8', '2-0', '2-2', '2-4', '2-6', '2-8', '3-0', '3-2', '3-4']
+                                ? detailProduct.bangleSizes.split(',').map(s => s.trim()).filter(Boolean)
+                                : ['1-2', '1-4', '1-6', '1-8', '2-0', '2-2', '2-4', '2-6', '2-8', '3-0', '3-2', '3-4']
                             )
                           ).map((sz) => (
                             <option key={sz} value={sz}>{sz} Bangle Size</option>
@@ -856,8 +1058,8 @@ export default function ProductDetail({
                             (Array.isArray(detailProduct?.ringSizes) && detailProduct.ringSizes.length > 0
                               ? detailProduct.ringSizes
                               : typeof detailProduct?.ringSizes === 'string' && detailProduct.ringSizes.trim()
-                              ? detailProduct.ringSizes.split(',').map(s => s.trim()).filter(Boolean)
-                              : Array.from({ length: 34 - 6 + 1 }, (_, i) => {
+                                ? detailProduct.ringSizes.split(',').map(s => s.trim()).filter(Boolean)
+                                : Array.from({ length: 34 - 6 + 1 }, (_, i) => {
                                   const num = 6 + i;
                                   return num < 10 ? `0${num}` : `${num}`;
                                 })
@@ -1124,11 +1326,11 @@ export default function ProductDetail({
                       <span className="font-semibold text-gray-900">
                         {Array.isArray(detailProduct.certificates) && detailProduct.certificates.length > 0
                           ? detailProduct.certificates.map(c => {
-                              if (c === 'bis_hallmark') return 'BIS Hallmark Certificate';
-                              if (c === 'igi_diamond') return 'IGI Diamond Certificate';
-                              if (c === 'uncertified') return 'Uncertified / Custom';
-                              return c;
-                            }).join(', ')
+                            if (c === 'bis_hallmark') return 'BIS Hallmark Certificate';
+                            if (c === 'igi_diamond') return 'IGI Diamond Certificate';
+                            if (c === 'uncertified') return 'Uncertified / Custom';
+                            return c;
+                          }).join(', ')
                           : (detailProduct.hallmark || 'BIS Hallmark Certificate')}
                       </span>
                     </div>
@@ -1173,8 +1375,8 @@ export default function ProductDetail({
               const polkiVal = Number(detailProduct.polkiValue) || 0;
               const stoneVal = Number(detailProduct.pearlsValue) || Number(detailProduct.stonePrice) || Number(detailProduct.otherCharges) || 0;
 
-              let makingChargesVal = computedPrices.makingCharges !== undefined && computedPrices.makingCharges > 0 
-                ? computedPrices.makingCharges 
+              let makingChargesVal = computedPrices.makingCharges !== undefined && computedPrices.makingCharges > 0
+                ? computedPrices.makingCharges
                 : (computedPrices.makingCharge !== undefined ? computedPrices.makingCharge : 0);
 
               if (!makingChargesVal && (detailProduct.makingChargeValue || detailProduct.makingCharges)) {
@@ -1201,8 +1403,8 @@ export default function ProductDetail({
                 ? Math.round(makingChargesVal / (1 - discountOffMaking / 100))
                 : makingChargesVal;
 
-              const totalDisplay = computedPrices.total !== undefined 
-                ? computedPrices.total 
+              const totalDisplay = computedPrices.total !== undefined
+                ? computedPrices.total
                 : (finalPrice + discountedGst);
 
               const originalSubtotal = metalValue + baseMakingCharges + baseDiamondValue + polkiVal + stoneVal;
@@ -1575,8 +1777,8 @@ export default function ProductDetail({
                   >
                     {/* Dot/Number */}
                     <div className={`w-10 h-10 rounded-full border flex items-center justify-center font-sans text-xs transition-all duration-300 ${isActive
-                        ? 'bg-[#B8893C] border-[#B8893C] text-white scale-110'
-                        : 'bg-white border-[#E7DED2] text-[#888888] hover:border-[#B8893C] hover:text-[#B8893C]'
+                      ? 'bg-[#B8893C] border-[#B8893C] text-white scale-110'
+                      : 'bg-white border-[#E7DED2] text-[#888888] hover:border-[#B8893C] hover:text-[#B8893C]'
                       }`}>
                       {step.num}
                     </div>
@@ -1898,31 +2100,48 @@ export default function ProductDetail({
             </div>
 
             {/* Right: Scheme Savings Tag + Actions */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {/* GRP Scheme Savings Benefit tag */}
               <button
                 onClick={() => { triggerAudio('shimmer'); navigateTo('savings'); }}
-                className="h-10 px-4 border border-[#E7DED2] text-[#B8893C] bg-white hover:bg-[#F7F3EE] hover:border-[#B8893C] font-semibold text-[10px] uppercase tracking-[0.15em] transition-all duration-300 rounded-none flex items-center justify-center gap-1.5 cursor-pointer font-bold"
+                className="h-10 px-4 border border-[#E7DED2] text-[#B8893C] bg-white hover:bg-[#F7F3EE] hover:border-[#B8893C] font-semibold text-[10px] uppercase tracking-[0.15em] transition-all duration-300 rounded-md flex items-center justify-center gap-1.5 cursor-pointer font-bold shrink-0"
               >
                 YOU SAVE ₹{formatPrice(Math.round(computedProductPrice / 12))} WITH SCHEME
               </button>
 
-              {/* Add to Cart button */}
+              {/* 11+1 Plan button */}
               <button
                 onClick={() => {
                   triggerAudio('click');
                   setPlanModalProduct(detailProduct);
                   setPlanModalOpen(true);
                 }}
-                className="h-10 px-6 bg-[#181818] hover:bg-[#2A2A2A] text-[#E6C687] border border-[#C8A646]/50 font-bold text-[10px] uppercase tracking-[0.2em] transition-all duration-300 rounded-md flex items-center justify-center cursor-pointer shadow-sm hover:brightness-110"
+                className="h-10 px-5 bg-[#181818] hover:bg-[#2A2A2A] text-[#E6C687] border border-[#C8A646]/50 font-bold text-[10px] uppercase tracking-[0.2em] transition-all duration-300 rounded-md flex items-center justify-center cursor-pointer shadow-sm hover:brightness-110 shrink-0"
               >
                 11+1 PLAN
+              </button>
+
+              {/* Buy Now button */}
+              <button
+                onClick={() => {
+                  triggerAudio('click');
+                  handleAddToCart({
+                    ...detailProduct,
+                    price: computedProductPrice,
+                    carat: `${pdpSelectedMetal || "22K Yellow Gold"}${hasSizes && selectedSize ? ` / Size ${selectedSize}` : ''}`,
+                    desc: customEngraving ? `Engraved: "${customEngraving}"` : detailProduct.desc
+                  });
+                  setTimeout(() => setCartOpen(true), 200);
+                }}
+                className="h-10 px-6 bg-gradient-to-r from-[#B8893C] via-[#D5A75C] to-[#B8893C] hover:brightness-110 text-white font-bold text-[10px] uppercase tracking-[0.2em] transition-all duration-300 rounded-md flex items-center justify-center hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-sm border-none shrink-0"
+              >
+                BUY NOW
               </button>
 
               {/* Home icon button */}
               <button
                 onClick={() => { triggerAudio('click'); navigateTo('home'); }}
-                className="w-10 h-10 border border-[#E7DED2] text-[#181818] hover:border-[#181818] hover:bg-[#F7F3EE] transition-all duration-300 rounded-none flex items-center justify-center cursor-pointer bg-transparent"
+                className="w-10 h-10 border border-[#E7DED2] text-[#181818] hover:border-[#181818] hover:bg-[#F7F3EE] transition-all duration-300 rounded-md flex items-center justify-center cursor-pointer bg-transparent shrink-0"
                 title="Back to Home"
               >
                 <svg className="w-4 h-4 text-[#181818]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -1933,7 +2152,7 @@ export default function ProductDetail({
               {/* Store locator / Boutique advisor button */}
               <button
                 onClick={() => { triggerAudio('click'); navigateTo('showrooms'); }}
-                className="w-10 h-10 border border-[#E7DED2] text-[#181818] hover:border-[#181818] hover:bg-[#F7F3EE] transition-all duration-300 rounded-none flex items-center justify-center cursor-pointer bg-transparent"
+                className="w-10 h-10 border border-[#E7DED2] text-[#181818] hover:border-[#181818] hover:bg-[#F7F3EE] transition-all duration-300 rounded-md flex items-center justify-center cursor-pointer bg-transparent shrink-0"
                 title="Our Boutique Showrooms"
               >
                 <svg className="w-4 h-4 text-[#181818]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
@@ -1957,7 +2176,7 @@ export default function ProductDetail({
         return (
           <div className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm select-none">
             <div className="relative w-full max-w-[560px] bg-white rounded-3xl shadow-[0_25px_60px_-15px_rgba(184,137,60,0.3)] overflow-hidden border border-[#E7DED2] text-left my-auto flex flex-col max-h-[94vh] animate-scale-up">
-              
+
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7DED2] bg-[#FAF8F5] shrink-0">
                 <div className="flex items-center gap-3.5">
@@ -1984,7 +2203,7 @@ export default function ProductDetail({
 
               {/* Modal Scrollable Body */}
               <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
-                
+
                 {/* 3-Step Milestone Stepper */}
                 <div className="flex items-center justify-between px-1 sm:px-2 pt-0.5">
                   {/* Step 1 */}
@@ -1995,7 +2214,7 @@ export default function ProductDetail({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
                       </svg>
                     </div>
-                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Pay<br/>Monthly</span>
+                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Pay<br />Monthly</span>
                   </div>
 
                   {/* Dotted Connector 1 */}
@@ -2010,7 +2229,7 @@ export default function ProductDetail({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M6 6h.008v.008H6V6z" />
                       </svg>
                     </div>
-                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Get Special<br/>Discounts</span>
+                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Get Special<br />Discounts</span>
                   </div>
 
                   {/* Dotted Connector 2 */}
@@ -2024,13 +2243,13 @@ export default function ProductDetail({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
                       </svg>
                     </div>
-                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Redeem &amp;<br/>Purchase</span>
+                    <span className="text-[10px] sm:text-[12px] font-bold text-[#181818] mt-1.5 sm:mt-2 leading-tight font-serif">Redeem &amp;<br />Purchase</span>
                   </div>
                 </div>
 
                 {/* Values Breakdown Box */}
                 <div className="bg-[#FAF8F5] border border-[#E7DED2] rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-xs">
-                  
+
                   {/* Product Value Row */}
                   <div className="flex justify-between items-center text-sm sm:text-base">
                     <span className="text-[#5E5E5E] font-medium font-serif">Product Value</span>
@@ -2108,7 +2327,7 @@ export default function ProductDetail({
                     if (typeof setMonthlySavingsInput === 'function') setMonthlySavingsInput(planRecommendedMonthly);
                     try {
                       localStorage.setItem('hrj_selected_scheme_amount', String(planRecommendedMonthly));
-                    } catch (err) {}
+                    } catch (err) { }
                     setPlanModalOpen(false);
                     navigateTo('savings-enroll');
                   }}
@@ -2122,6 +2341,141 @@ export default function ProductDetail({
           </div>
         );
       })()}
+
+      {/* FULLSCREEN LIGHTBOX ZOOM MODAL */}
+      {lightboxOpen && !isVideoUrl(detailActiveImg || detailProduct.img) && (
+        <div
+          className="fixed inset-0 z-[10000] bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 select-none animate-fade-in"
+          onClick={() => setLightboxOpen(false)}
+        >
+          {/* Top Bar */}
+          <div className="flex items-center justify-between text-white z-20" onClick={(e) => e.stopPropagation()}>
+            <div className="text-left">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#E6C687] font-bold">{resolvedCategoryName}</p>
+              <h4 className="text-sm sm:text-base font-serif font-semibold truncate max-w-[70vw]">{detailProduct.name}</h4>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => applyZoom(zoomScale - 0.5)}
+                disabled={zoomScale <= 1}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white flex items-center justify-center border-none cursor-pointer"
+                title="Zoom Out"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-xs font-bold text-white/90 min-w-[44px] text-center">{Math.round(zoomScale * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => applyZoom(zoomScale + 0.5)}
+                disabled={zoomScale >= 4}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 text-white flex items-center justify-center border-none cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              {zoomScale > 1 && (
+                <button
+                  type="button"
+                  onClick={resetZoom}
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center border-none cursor-pointer"
+                  title="Reset"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { resetZoom(); setLightboxOpen(false); }}
+                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center border-none cursor-pointer ml-2"
+                title="Close (Esc)"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Center Image Stage */}
+          <div
+            className="flex-1 flex items-center justify-center overflow-hidden relative my-3"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={() => setIsPanning(false)}
+            onDoubleClick={handleStageDoubleClick}
+            onTouchStart={handleStageTouchStart}
+            onTouchMove={handleStageTouchMove}
+            onTouchEnd={handleStageTouchEnd}
+            onWheel={(e) => {
+              e.preventDefault();
+              applyZoom(zoomScale + (e.deltaY < 0 ? 0.35 : -0.35));
+            }}
+            style={{ touchAction: 'none' }}
+          >
+            {pdpMediaList.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const prevIdx = (currentIdx - 1 + pdpMediaList.length) % pdpMediaList.length;
+                  setDetailActiveImg(pdpMediaList[prevIdx]);
+                }}
+                className="absolute left-2 sm:left-6 z-20 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center border-none cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+            )}
+
+            <img
+              src={getOptimizedImageUrl(detailActiveImg || detailProduct.img, { width: 1600 })}
+              alt={detailProduct.name}
+              draggable={false}
+              className={`max-h-[75vh] max-w-[90vw] object-contain select-none ${zoomScale > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'}`}
+              style={{
+                transformOrigin: 'center center',
+                transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
+                transition: isPanning ? 'none' : 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            />
+
+            {pdpMediaList.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const nextIdx = (currentIdx + 1) % pdpMediaList.length;
+                  setDetailActiveImg(pdpMediaList[nextIdx]);
+                }}
+                className="absolute right-2 sm:right-6 z-20 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center border-none cursor-pointer"
+              >
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnails */}
+          {pdpMediaList.length > 1 && (
+            <div className="flex items-center justify-center gap-2 overflow-x-auto py-1 z-20" onClick={(e) => e.stopPropagation()}>
+              {pdpMediaList.map((media, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setDetailActiveImg(media)}
+                  className={`w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer bg-white/10 p-0 ${(detailActiveImg || detailProduct.img) === media ? 'border-[#E6C687]' : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                >
+                  <img src={media} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

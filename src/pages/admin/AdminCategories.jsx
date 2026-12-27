@@ -15,12 +15,23 @@ import {
   Sparkles,
   Layers
 } from 'lucide-react';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { doc, deleteDoc, setDoc, writeBatch } from 'firebase/firestore';
+import { useProducts } from '../../hooks/useProducts';
+
+const toCleanSlug = (val) =>
+  String(val || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const normKey = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export default function AdminCategories({
   categories = [],
   setAdminNotification
 }) {
+  const { products = [] } = useProducts();
   // Create / Form State
   const [newCatName, setNewCatName] = useState('');
   const [newCatId, setNewCatId] = useState('');
@@ -36,6 +47,7 @@ export default function AdminCategories({
   const [editCatDesc, setEditCatDesc] = useState('');
   const [editCatImg, setEditCatImg] = useState('');
   const [editCatImgProgress, setEditCatImgProgress] = useState('');
+  const [syncProductsWithCategory, setSyncProductsWithCategory] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
 
   // Search Filter
@@ -128,25 +140,79 @@ export default function AdminCategories({
     setEditCatDesc(cat.desc || '');
     setEditCatImg(cat.img || '');
     setEditCatImgProgress('');
+    setSyncProductsWithCategory(true);
   };
 
-  // Save Updated Category
+  // Save Updated Category & optionally sync linked products
   const handleSaveEditCategory = async (e) => {
     e.preventDefault();
     if (!editCatName.trim() || !editCatId.trim()) return;
 
     setIsUpdating(true);
     try {
+      const oldDocId = editingCategory.id || editingCategory.docId;
+      const oldName = editingCategory.name || '';
+      const cleanNewId = toCleanSlug(editCatId) || oldDocId;
+
       const updatedData = {
+        id: cleanNewId,
         name: editCatName.trim(),
         desc: editCatDesc.trim(),
-        img: editCatImg.trim()
+        img: editCatImg.trim(),
+        lastUpdated: new Date().toISOString()
       };
 
-      await productsApi.updateCategory(editingCategory.id || editingCategory.docId, updatedData);
+      if (cleanNewId !== oldDocId) {
+        // Create/update doc with new slug ID and remove old doc
+        await setDoc(doc(db, 'categories', cleanNewId), {
+          ...editingCategory,
+          ...updatedData
+        }, { merge: true });
+        await deleteDoc(doc(db, 'categories', oldDocId));
+      } else {
+        await productsApi.updateCategory(oldDocId, updatedData);
+      }
+
+      let syncedCount = 0;
+      if (syncProductsWithCategory) {
+        const linkedProducts = products.filter(
+          (p) =>
+            p.category === oldDocId ||
+            p.category === oldName ||
+            normKey(p.category) === normKey(oldDocId) ||
+            normKey(p.category) === normKey(oldName)
+        );
+        if (linkedProducts.length > 0) {
+          let batch = writeBatch(db);
+          let count = 0;
+          for (const p of linkedProducts) {
+            if (p.category !== cleanNewId) {
+              batch.update(doc(db, 'products', p.id), {
+                category: cleanNewId,
+                categoryName: editCatName.trim()
+              });
+              count++;
+              syncedCount++;
+              if (count >= 400) {
+                await batch.commit();
+                batch = writeBatch(db);
+                count = 0;
+              }
+            }
+          }
+          if (count > 0) {
+            await batch.commit();
+          }
+        }
+      }
 
       if (typeof setAdminNotification === 'function') {
-        setAdminNotification({ message: `Category "${editCatName}" updated successfully!`, type: 'success' });
+        setAdminNotification({
+          message: syncedCount > 0
+            ? `Category "${editCatName.trim()}" updated & ${syncedCount} linked products synced!`
+            : `Category "${editCatName.trim()}" updated successfully!`,
+          type: 'success'
+        });
       }
       setEditingCategory(null);
     } catch (err) {
@@ -217,7 +283,7 @@ export default function AdminCategories({
                 value={newCatName}
                 onChange={(e) => {
                   setNewCatName(e.target.value);
-                  setNewCatId(e.target.value.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''));
+                  setNewCatId(toCleanSlug(e.target.value));
                 }}
                 className="w-full h-10 bg-white dark:bg-zinc-905 border border-solid border-zinc-200 dark:border-zinc-800 rounded-xl px-4 text-xs focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-200 font-semibold"
               />
@@ -402,7 +468,9 @@ export default function AdminCategories({
                   </div>
 
                   <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 flex justify-between items-center text-[10px] text-zinc-400">
-                    <span>Banner: {cat.img ? 'Configured ✓' : 'Default'}</span>
+                    <span>
+                      {products.filter(p => normKey(p.category) === normKey(cat.id) || normKey(p.category) === normKey(cat.name)).length} Products · {cat.img ? 'Banner ✓' : 'Default'}
+                    </span>
                     <button
                       onClick={() => handleStartEdit(cat)}
                       className="text-[#A88038] font-bold hover:underline bg-transparent border-none p-0 cursor-pointer text-[10px]"
@@ -447,14 +515,51 @@ export default function AdminCategories({
             <form onSubmit={handleSaveEditCategory} className="space-y-4">
               
               <div className="space-y-1.5">
-                <label className="text-[10px] uppercase font-bold text-zinc-500">Category Name</label>
+                <div className="flex items-center justify-between">
+                  <label className="text-[10px] uppercase font-bold text-zinc-500">Category Name</label>
+                  <button
+                    type="button"
+                    onClick={() => setEditCatId(toCleanSlug(editCatName))}
+                    className="text-[10px] font-bold text-[#A88038] hover:underline bg-transparent border-none cursor-pointer"
+                  >
+                    Sync Slug to Name
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
                   value={editCatName}
-                  onChange={(e) => setEditCatName(e.target.value)}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    setEditCatName(nextName);
+                    if (syncProductsWithCategory) {
+                      setEditCatId(toCleanSlug(nextName));
+                    }
+                  }}
                   className="w-full h-10 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 text-xs font-semibold focus:border-[#D5A529] outline-none"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] uppercase font-bold text-zinc-500">Category Code / Slug (Relates to Products)</label>
+                <input
+                  type="text"
+                  required
+                  value={editCatId}
+                  onChange={(e) => setEditCatId(e.target.value)}
+                  className="w-full h-10 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 text-xs font-mono font-bold focus:border-[#D5A529] outline-none"
+                />
+                <label className="flex items-center gap-2 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={syncProductsWithCategory}
+                    onChange={(e) => setSyncProductsWithCategory(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-[#D5A529]"
+                  />
+                  <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                    Sync all linked products ({products.filter(p => normKey(p.category) === normKey(editingCategory.id) || normKey(p.category) === normKey(editingCategory.name)).length}) to this category
+                  </span>
+                </label>
               </div>
 
               <div className="space-y-1.5">

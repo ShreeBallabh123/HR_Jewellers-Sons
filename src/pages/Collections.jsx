@@ -739,20 +739,43 @@ export default function Collections({
     setOccasionFilter('all');
   };
 
-  // Primary Category options list with luxury SVG icons
-  const primaryCategories = useMemo(() => [
-    { id: 'Collections', label: 'All Collections', icon: <Sparkles className="w-3.5 h-3.5" /> },
-    { id: 'Earrings', label: 'Earrings', icon: <Sparkles className="w-3.5 h-3.5" /> },
-    { id: 'Rings', label: 'Rings', icon: <CircleDot className="w-3.5 h-3.5" /> },
-    { id: 'Necklaces', label: 'Necklaces & Chains', icon: <Crown className="w-3.5 h-3.5" /> },
-    { id: 'Pendants', label: 'Pendants', icon: <Gem className="w-3.5 h-3.5" /> },
-    { id: 'Bangles', label: 'Bangles', icon: <Circle className="w-3.5 h-3.5" /> },
-    { id: 'Bracelets', label: 'Bracelets', icon: <Disc className="w-3.5 h-3.5" /> },
-    { id: 'Mangalsutra', label: 'Mangalsutra', icon: <Heart className="w-3.5 h-3.5" /> },
-    { id: 'Silver', label: 'Silver Collection', icon: <Award className="w-3.5 h-3.5" /> },
-    { id: 'Solitaires', label: 'Solitaires', icon: <Gem className="w-3.5 h-3.5" /> },
-    { id: 'Kids Jewellery', label: 'Kids Jewellery', icon: <Baby className="w-3.5 h-3.5" /> },
-  ], []);
+  // Primary Category options list with luxury SVG icons + dynamic Firestore categories
+  const primaryCategories = useMemo(() => {
+    const base = [
+      { id: 'Collections', label: 'All Collections', icon: <Sparkles className="w-3.5 h-3.5" /> },
+      { id: 'Earrings', label: 'Earrings', icon: <Sparkles className="w-3.5 h-3.5" /> },
+      { id: 'Rings', label: 'Rings', icon: <CircleDot className="w-3.5 h-3.5" /> },
+      { id: 'Necklaces', label: 'Necklaces & Chains', icon: <Crown className="w-3.5 h-3.5" /> },
+      { id: 'Pendants', label: 'Pendants', icon: <Gem className="w-3.5 h-3.5" /> },
+      { id: 'Bangles', label: 'Bangles', icon: <Circle className="w-3.5 h-3.5" /> },
+      { id: 'Bracelets', label: 'Bracelets', icon: <Disc className="w-3.5 h-3.5" /> },
+      { id: 'Mangalsutra', label: 'Mangalsutra', icon: <Heart className="w-3.5 h-3.5" /> },
+      { id: 'Silver', label: 'Silver Collection', icon: <Award className="w-3.5 h-3.5" /> },
+      { id: 'Solitaires', label: 'Solitaires', icon: <Gem className="w-3.5 h-3.5" /> },
+      { id: 'Kids Jewellery', label: 'Kids Jewellery', icon: <Baby className="w-3.5 h-3.5" /> },
+    ];
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const seen = new Set(base.map((b) => norm(b.id)));
+    const extras = [];
+    (categories || []).forEach((c) => {
+      const cName = c.name || c.id;
+      if (!cName) return;
+      const nName = norm(cName);
+      const nId = norm(c.id);
+      if (
+        !seen.has(nName) &&
+        !seen.has(nId) &&
+        !nName.includes('mangalsutra') &&
+        !nName.includes('chain') &&
+        !nName.includes('necklace') &&
+        !nName.includes('coin')
+      ) {
+        seen.add(nName);
+        extras.push({ id: cName, label: cName, icon: <Gem className="w-3.5 h-3.5" /> });
+      }
+    });
+    return [...base, ...extras];
+  }, [categories]);
 
   // Determine current metal mode for dynamic purity options
   const isSilverActive = ['silver', 'all silver', '925 silver', '925 sterling silver', 'normal silver', '999 silver'].includes(metalFilter.toLowerCase());
@@ -873,10 +896,36 @@ export default function Collections({
           );
         }
 
+        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const normTab = norm(tab);
         const cat = String(p.category || '').toLowerCase();
         const subCat = String(p.subCategory || '').toLowerCase();
         const name = String(p.name || '').toLowerCase();
-        return cat.includes(tab) || subCat.includes(tab) || name.includes(tab);
+        const normProdCat = norm(p.category);
+        const normProdSub = norm(p.subCategory);
+        const normProdName = norm(p.name);
+
+        // Match against Firestore category doc (e.g. "Accessories- Jewellery" <-> "accessories--jewellery")
+        const matchedCatDoc = (categories || []).find(
+          (c) => norm(c.name) === normTab || norm(c.id) === normTab || norm(c.docId) === normTab
+        );
+        if (matchedCatDoc) {
+          const mId = norm(matchedCatDoc.id || matchedCatDoc.docId);
+          const mName = norm(matchedCatDoc.name);
+          if (
+            (mId && (normProdCat === mId || normProdSub === mId)) ||
+            (mName && (normProdCat === mName || normProdSub === mName))
+          ) {
+            return true;
+          }
+        }
+
+        return (
+          cat.includes(tab) ||
+          subCat.includes(tab) ||
+          name.includes(tab) ||
+          (normTab && (normProdCat.includes(normTab) || normProdSub.includes(normTab) || normProdName.includes(normTab)))
+        );
       });
     }
 
